@@ -9,24 +9,25 @@
 <style>
 :root{
   --bg:#fbf7f1; --surface:#ffffff; --text:#2a211b; --muted:#6f6358; --line:#e8dfd4;
-  --accent:#0e8f78; --accent-soft:#e2f6f1; --on-accent:#fff; --gotochi:#c2410c; --meiten:#1d4ed8; --local:#15803d; --user:#7c3aed;
+  --accent:#0f8a78; --accent-soft:#e4f8f4; --mint:#7adfcd; --mint-strong:#4ec5b7; --mint-ink:#06302a; --on-accent:#06302a; --gotochi:#c2410c; --meiten:#1d4ed8; --local:#15803d; --user:#7c3aed;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#17130f; --surface:#221c17; --text:#f1e9e0; --muted:#b3a597; --line:#3a3029;
-    --accent:#5ee0c2; --accent-soft:#11302a; --on-accent:#06201b; --gotochi:#fb923c; --meiten:#7aa2ff; --local:#4ade80; --user:#c4b5fd;
+    --accent:#7adfcd; --accent-soft:#11302a; --mint:#7adfcd; --mint-strong:#4ec5b7; --mint-ink:#06302a; --on-accent:#06302a; --gotochi:#fb923c; --meiten:#7aa2ff; --local:#4ade80; --user:#c4b5fd;
   }
 }
 :root[data-theme="dark"]{
   --bg:#17130f; --surface:#221c17; --text:#f1e9e0; --muted:#b3a597; --line:#3a3029;
-  --accent:#5ee0c2; --accent-soft:#11302a; --on-accent:#06201b; --gotochi:#fb923c; --meiten:#7aa2ff; --local:#4ade80; --user:#c4b5fd;
+  --accent:#7adfcd; --accent-soft:#11302a; --mint:#7adfcd; --mint-strong:#4ec5b7; --mint-ink:#06302a; --on-accent:#06302a; --gotochi:#fb923c; --meiten:#7aa2ff; --local:#4ade80; --user:#c4b5fd;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);
   font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;line-height:1.75}
 .wrap{max-width:1080px;margin:0 auto;padding:0 16px}
-header{padding:20px 0 12px;border-bottom:1px solid var(--line)}
-header p.kicker{margin:0;color:var(--accent);font-weight:700;letter-spacing:.1em;font-size:.85rem}
+header{padding:20px 0 14px;background:var(--mint);color:var(--mint-ink)}
+header p.lead{color:#174c44 !important}
+header p.kicker{margin:0;color:#0b5c51;font-weight:700;letter-spacing:.1em;font-size:.85rem}
 h1{margin:4px 0 8px;font-size:clamp(1.9rem,5vw,2.8rem);line-height:1.25}
 header p.lead{margin:0;color:var(--muted);max-width:640px}
 h2{font-size:1.35rem;margin:32px 0 12px}
@@ -39,7 +40,7 @@ h2{font-size:1.35rem;margin:32px 0 12px}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
 .filters button{font:inherit;font-size:.9rem;padding:6px 14px;border-radius:999px;cursor:pointer;
   border:1px solid var(--line);background:var(--surface);color:var(--text)}
-.filters button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.filters button[aria-pressed="true"]{background:var(--mint-strong);border-color:var(--mint-strong);color:var(--on-accent)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;
   display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:border-color .15s}
@@ -56,7 +57,7 @@ h2{font-size:1.35rem;margin:32px 0 12px}
 .post-form select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);width:100%}
 #add-map{height:280px;border-radius:10px;border:1px solid var(--line);z-index:0}
 .post-form button.ghost{background:transparent;color:var(--user);border:2px solid var(--user)}
-.add-shop button[type=submit]{background:var(--user)}
+.add-shop button[type=submit]{background:var(--user);color:#fff}
 .card-photo{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;margin-bottom:6px;display:block;height:auto}
 .visit{margin:0;font-size:.85rem;font-weight:700;color:var(--accent)}
 .posts:empty{display:none}
@@ -83,8 +84,8 @@ h2{font-size:1.35rem;margin:32px 0 12px}
 .post-form input:not([type=checkbox]),.post-form textarea{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);
   border-radius:8px;background:var(--surface);color:var(--text);width:100%}
 .post-form input[type=file]{padding:6px}
-.post-form .req{align-self:flex-start;display:inline;font-size:.72rem;color:var(--on-accent);background:var(--accent);border-radius:4px;padding:0 6px;margin-left:4px}
-.post-form button{font:inherit;font-weight:700;padding:10px;border-radius:999px;border:0;background:var(--accent);color:var(--on-accent);cursor:pointer}
+.post-form .req{align-self:flex-start;display:inline;font-size:.72rem;color:var(--on-accent);background:var(--mint-strong);border-radius:4px;padding:0 6px;margin-left:4px}
+.post-form button{font:inherit;font-weight:700;padding:10px;border-radius:999px;border:0;background:var(--mint-strong);color:var(--on-accent);cursor:pointer}
 .post-form button:disabled{opacity:.6;cursor:wait}
 .post-form .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .form-msg{margin:0;font-size:.88rem}
@@ -107,8 +108,8 @@ h2{font-size:1.35rem;margin:32px 0 12px}
 .ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:8px}
 .way{background:var(--accent-soft);border-radius:10px;padding:16px}
 .way strong{display:block;margin-bottom:4px}
-.feature{margin-top:32px;border-radius:16px;padding:28px 24px;color:#fff;
-  background:linear-gradient(135deg,#0a6e5d,#0e9b80 55%,#2fc3a2)}
+.feature{margin-top:32px;border-radius:16px;padding:28px 24px;color:var(--mint-ink);
+  background:linear-gradient(135deg,#4ec5b7,#7adfcd 60%,#a8ecdf)}
 .feature-kicker{margin:0;font-size:.85rem;font-weight:700;letter-spacing:.1em;opacity:.9}
 .feature h2{margin:4px 0 0;font-size:clamp(1.6rem,4.5vw,2.2rem)}
 .feature h2 span{font-size:1rem;font-weight:600;opacity:.9;margin-left:8px}
@@ -123,7 +124,7 @@ a.feature-btn{text-decoration:none;display:inline-block}
 .gmap:hover{border-color:var(--meiten)}
 .gmap-pop{font-weight:700}
 .feature-btn{font:inherit;font-weight:700;padding:10px 20px;border-radius:999px;border:0;cursor:pointer;
-  background:#fff;color:#0a6e5d}
+  background:#fff;color:#0b5c51}
 .feature-btn:hover{opacity:.9}
 /* ===== たたみ式のコーナー・千葉ラーメン冒険 ===== */
 .map-title{margin-top:16px}
@@ -135,7 +136,7 @@ details.fold > summary span::after{content:" ＋";color:var(--accent)}
 details.fold[open] > summary span::after{content:" −"}
 details.fold > summary small{color:var(--muted);font-size:.82rem}
 .fold-body{padding:0 16px 16px}
-.support{border-left:6px solid var(--accent)}
+.support{border-left:6px solid var(--mint-strong)}
 .support .feature{margin-top:16px}
 .adv{padding:14px 16px;border-left:6px solid var(--user)}
 .adv h2{margin:0;font-size:1.1rem}
@@ -181,7 +182,7 @@ footer{padding:24px 0 48px;color:var(--muted);font-size:.8rem;border-top:1px sol
 .reset-ctrl a{width:auto !important;padding:0 8px;font-size:12px;font-weight:700;color:#333}
 .leaflet-popup-content{font-family:inherit;line-height:1.6}
 .pop-post{font:inherit;font-weight:700;font-size:.88rem;margin-top:6px;min-height:40px;padding:6px 14px;border-radius:999px;border:0;
-  background:var(--accent);color:var(--on-accent);cursor:pointer}
+  background:var(--mint-strong);color:var(--on-accent);cursor:pointer}
 </style>
 </head>
 <body>
