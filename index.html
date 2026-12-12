@@ -614,6 +614,7 @@ function render(f){
     el.querySelector("form").addEventListener("submit",e=>submitPost(e,r.id));
     list.appendChild(el);
   });
+  if(typeof fillNicknames === "function") fillNicknames();
 }
 
 // ===== みんなの投稿（Supabase・すぐ掲載／管理人があとから取り下げ可） =====
@@ -804,7 +805,19 @@ async function announcePoints(g){
 
 const acct = document.getElementById("adv-account");
 const townOptions = sel => TOWNS.map(t=>`<option${t===sel?" selected":""}>${t}</option>`).join("");
+// ログイン中は、投稿フォームのニックネーム欄に登録した名前を自動で入れる（自分で書き換えてもOK）
+function fillNicknames(){
+  document.querySelectorAll('.post-form input[name="nickname"]').forEach(inp=>{
+    if(ME){
+      if(!inp.value || inp.dataset.auto === "1"){ inp.value = ME.name; inp.defaultValue = ME.name; inp.dataset.auto = "1"; }
+    }else if(inp.dataset.auto === "1"){
+      inp.value = ""; inp.defaultValue = ""; delete inp.dataset.auto;
+    }
+  });
+}
+document.addEventListener("input", e=>{ if(e.target.matches && e.target.matches('.post-form input[name="nickname"]')) delete e.target.dataset.auto; });
 function setHints(){
+  fillNicknames();
   document.querySelectorAll(".adv-hint").forEach(el=>{ el.textContent = ME ? `⚔️ ${ME.name}さんとして投稿すると、ポイントが貯まります。` : "⚔️ 冒険に登録していると、投稿でポイントが貯まります（地図の下の「千葉ラーメン冒険」から登録）。"; });
 }
 function formDone(f){ const b = f.querySelector("button[type=submit]"); if(b) b.disabled = false; }
