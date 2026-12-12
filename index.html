@@ -547,7 +547,7 @@ function addMarker(r){
 }
 
 if (window.L) {
-  map = L.map("map",{scrollWheelZoom:false}).setView([35.48,140.12],9);
+  map = L.map("map",{scrollWheelZoom:true}).setView([35.48,140.12],9);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
     maxZoom:18, attribution:"&copy; OpenStreetMap contributors"
   }).addTo(map);
@@ -1034,7 +1034,7 @@ function setPin(lat,lng,zoom){
 }
 document.getElementById("add-shop").addEventListener("toggle", e=>{
   if(!e.target.open || addMap || !window.L) return;
-  addMap = L.map("add-map",{scrollWheelZoom:false}).setView([35.6,140.1],9);
+  addMap = L.map("add-map",{scrollWheelZoom:true}).setView([35.6,140.1],9);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19, attribution:"&copy; OpenStreetMap contributors"}).addTo(addMap);
   addMap.on("click", ev=>{ setPin(ev.latlng.lat, ev.latlng.lng, addMap.getZoom()); geoMsg.textContent = "ピンを立てました。ずれていたら指で動かしてください。"; });
 });
