@@ -180,6 +180,8 @@ details.sub > summary{cursor:pointer;font-weight:700;color:var(--user);min-heigh
 footer{padding:24px 0 48px;color:var(--muted);font-size:.8rem;border-top:1px solid var(--line)}
 .reset-ctrl a{width:auto !important;padding:0 8px;font-size:12px;font-weight:700;color:#333}
 .leaflet-popup-content{font-family:inherit;line-height:1.6}
+.pop-post{font:inherit;font-weight:700;font-size:.88rem;margin-top:6px;min-height:40px;padding:6px 14px;border-radius:999px;border:0;
+  background:var(--accent);color:#fff;cursor:pointer}
 </style>
 </head>
 <body>
@@ -528,7 +530,8 @@ function pinStyle(r){
 function popupHTML(r){
   const n = photoCount(r.id);
   return `<strong>${r.name}</strong><br>${r.area}<br><small>${r.shop}</small><br>`
-    + `<small>${n ? `📷 写真 ${n}枚` : "📷 まだ写真がありません（未開拓）"}</small><br>${gmapLink(r,"gmap-pop")}`;
+    + `<small>${n ? `📷 写真 ${n}枚` : "📷 まだ写真がありません（未開拓）"}</small><br>${gmapLink(r,"gmap-pop")}`
+    + `<br><button type="button" class="pop-post" data-shop="${r.id}">📷 写真と感想を投稿する</button>`;
 }
 function recolorPins(){
   RAMEN.forEach(r=>{ const m = markers[r.id]; if(m){ m.setStyle(pinStyle(r)); m.setPopupContent(popupHTML(r)); } });
@@ -585,7 +588,7 @@ function render(f){
   list.innerHTML = "";
   RAMEN.filter(r=>f==="all"||r.type===f).forEach(r=>{
     const el = document.createElement("article");
-    el.className="card"; el.tabIndex=0;
+    el.className="card"; el.tabIndex=0; el.id = "card-" + r.id;
     el.innerHTML = `
       ${r.img ? `<img class="card-photo zoomable" tabindex="0" src="${r.img}" alt="${r.imgAlt || r.name}" width="900" height="1200" loading="lazy">` : ""}
       <span class="tag ${r.type}">${label(r.type)}</span>
@@ -1101,6 +1104,25 @@ addForm.addEventListener("submit", async e=>{
     fail((err.message || "追加できませんでした。") + " 時間をおいてもう一度お試しください。");
   }finally{ btn.disabled = false; }
 });
+
+// 地図のピンの「写真と感想を投稿する」→ そのお店のカードの投稿欄へジャンプ
+function goPost(id){
+  let card = document.getElementById("card-" + id);
+  if(!card){
+    document.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.f==="all")));
+    render("all"); card = document.getElementById("card-" + id);
+  }
+  if(!card) return;
+  if(map) map.closePopup();
+  const form = card.querySelector(".post-form");
+  form.open = true;
+  card.scrollIntoView({behavior:"smooth", block:"start"});
+  setTimeout(()=>{ const t = form.querySelector("textarea"); if(t) t.focus({preventScroll:true}); }, 600);
+}
+document.addEventListener("click", e=>{
+  const b = e.target.closest && e.target.closest(".pop-post");
+  if(b){ e.preventDefault(); e.stopPropagation(); goPost(b.dataset.shop); }
+}, true);
 
 document.querySelectorAll(".filters button").forEach(b=>{
   b.addEventListener("click",()=>{
