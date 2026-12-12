@@ -33,6 +33,9 @@ h2{font-size:1.35rem;margin:32px 0 12px}
 #map{height:min(68vh,560px);border-radius:12px;border:1px solid var(--line);z-index:0}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);margin-top:8px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.dot-gotochi{background:var(--gotochi);box-shadow:0 0 0 2px #431407;width:12px;height:12px}
+.heat .dot{margin-right:2px}
+.heat .dot:not(:first-child){margin-left:6px}
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
 .filters button{font:inherit;font-size:.9rem;padding:6px 14px;border-radius:999px;cursor:pointer;
   border:1px solid var(--line);background:var(--surface);color:var(--text)}
@@ -192,11 +195,13 @@ footer{padding:24px 0 48px;color:var(--muted);font-size:.8rem;border-top:1px sol
   <h2 class="map-title">マップ</h2>
   <div id="map" role="region" aria-label="千葉県ラーメンマップ"></div>
   <div class="legend">
-    <span><span class="dot" style="background:var(--gotochi)"></span>ご当地ラーメン</span>
-    <span><span class="dot" style="background:var(--meiten)"></span>有名店・人気系統</span>
-    <span><span class="dot" style="background:var(--local)"></span>おすすめの店</span>
-    <span><span class="dot" style="background:var(--user)"></span>みんなの追加</span>
-    <span>※ピンはエリアのおおよその位置です</span>
+    <span><span class="dot dot-gotochi"></span>ご当地ラーメン</span>
+    <span class="heat"><span class="dot" style="background:#cbd5e1"></span>写真なし
+      <span class="dot" style="background:#16a34a"></span>1枚
+      <span class="dot" style="background:#facc15"></span>3枚
+      <span class="dot" style="background:#f97316"></span>5枚
+      <span class="dot" style="background:#dc2626"></span>10枚〜</span>
+    <span>📷 写真を投稿して、地図をみんなで色で埋めよう！灰色のお店はまだ誰も行っていない「未開拓」です。</span>
   </div>
 
   <details class="post-form add-shop" id="add-shop">
@@ -507,11 +512,32 @@ function zoomTo(r){
   map.flyTo([r.lat,r.lng], Math.max(map.getZoom(), SHOP_ZOOM), {duration:0.8});
 }
 
+// ピンの色：ご当地ラーメンはそのまま。ほかのお店は投稿された写真の枚数で色が変わる
+// （写真なし＝淡いグレー → 1枚で緑 → 黄 → オレンジ → 10枚以上で赤）
+const POSTS = {};   // shop_id -> 掲載中の投稿の配列（地図の色分けでも使う）
+const photoCount = id => (POSTS[id] || []).filter(p=>p.photo_path).length;
+function heatColor(n){
+  return n >= 10 ? "#dc2626" : n >= 5 ? "#f97316" : n >= 3 ? "#facc15" : n >= 2 ? "#84cc16" : n >= 1 ? "#16a34a" : "#cbd5e1";
+}
+function pinStyle(r){
+  if(r.type === "gotochi") return {radius:11, color:"#431407", weight:3, fillColor:color("gotochi"), fillOpacity:1};
+  const n = photoCount(r.id);
+  return n ? {radius:10, color:"#fff", weight:2, fillColor:heatColor(n), fillOpacity:1}
+           : {radius:8, color:"#94a3b8", weight:1.5, fillColor:"#cbd5e1", fillOpacity:.75};
+}
+function popupHTML(r){
+  const n = photoCount(r.id);
+  return `<strong>${r.name}</strong><br>${r.area}<br><small>${r.shop}</small><br>`
+    + `<small>${n ? `📷 写真 ${n}枚` : "📷 まだ写真がありません（未開拓）"}</small><br>${gmapLink(r,"gmap-pop")}`;
+}
+function recolorPins(){
+  RAMEN.forEach(r=>{ const m = markers[r.id]; if(m){ m.setStyle(pinStyle(r)); m.setPopupContent(popupHTML(r)); } });
+}
 function addMarker(r){
   if(!map) return;
-  markers[r.id] = L.circleMarker([r.lat,r.lng],{radius:10,color:"#fff",weight:2,fillColor:color(r.type),fillOpacity:1})
+  markers[r.id] = L.circleMarker([r.lat,r.lng], pinStyle(r))
     .addTo(map)
-    .bindPopup(`<strong>${r.name}</strong><br>${r.area}<br><small>${r.shop}</small><br>${gmapLink(r,"gmap-pop")}`)
+    .bindPopup(popupHTML(r))
     // ピンを押したら、そのお店の周りまで自動でズーム
     .on("click", ()=> zoomTo(r));
 }
@@ -591,7 +617,6 @@ function render(f){
 const SB_URL = "https://tpzigoqmpwqxeuyjnqie.supabase.co";
 const SB_KEY = "sb_publishable_x_TcD0J1zimTANITDXn8vg_hqePGWXd"; // 公開用キー（読み書きのルールはデータベース側で制限）
 const SB_HEAD = {apikey: SB_KEY, Authorization: "Bearer " + SB_KEY};
-const POSTS = {};   // shop_id -> 承認済み投稿の配列
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 function postsHTML(id){
@@ -687,6 +712,7 @@ async function loadPosts(){
     }
     rows.forEach(p=>{ p.url = urls[p.photo_path]; (POSTS[p.shop_id] ||= []).push(p); });
     document.querySelectorAll(".posts").forEach(d=>{ d.innerHTML = postsHTML(d.dataset.shop); });
+    recolorPins();
   }catch(e){ /* オフラインなどで読めなくても一覧はそのまま */ }
 }
 // ===== 千葉ラーメン冒険（ポイント計算はデータベース側。ここは表示用） =====
