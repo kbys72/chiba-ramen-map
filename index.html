@@ -9,17 +9,17 @@
 <style>
 :root{
   --bg:#fbf7f1; --surface:#ffffff; --text:#2a211b; --muted:#6f6358; --line:#e8dfd4;
-  --accent:#c2410c; --accent-soft:#fdeee4; --gotochi:#c2410c; --meiten:#1d4ed8; --local:#15803d;
+  --accent:#c2410c; --accent-soft:#fdeee4; --gotochi:#c2410c; --meiten:#1d4ed8; --local:#15803d; --user:#7c3aed;
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
     --bg:#17130f; --surface:#221c17; --text:#f1e9e0; --muted:#b3a597; --line:#3a3029;
-    --accent:#fb923c; --accent-soft:#3a2416; --gotochi:#fb923c; --meiten:#7aa2ff; --local:#4ade80;
+    --accent:#fb923c; --accent-soft:#3a2416; --gotochi:#fb923c; --meiten:#7aa2ff; --local:#4ade80; --user:#c4b5fd;
   }
 }
 :root[data-theme="dark"]{
   --bg:#17130f; --surface:#221c17; --text:#f1e9e0; --muted:#b3a597; --line:#3a3029;
-  --accent:#fb923c; --accent-soft:#3a2416; --gotochi:#fb923c; --meiten:#7aa2ff; --local:#4ade80;
+  --accent:#fb923c; --accent-soft:#3a2416; --gotochi:#fb923c; --meiten:#7aa2ff; --local:#4ade80; --user:#c4b5fd;
 }
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);
@@ -45,7 +45,15 @@ h2{font-size:1.35rem;margin:40px 0 12px}
 .tag.gotochi{background:var(--accent-soft);color:var(--gotochi)}
 .tag.meiten{background:color-mix(in srgb,var(--meiten) 14%,transparent);color:var(--meiten)}
 .tag.local{background:color-mix(in srgb,var(--local) 14%,transparent);color:var(--local)}
+.tag.user{background:color-mix(in srgb,var(--user) 16%,transparent);color:var(--user)}
 .card h3{margin:4px 0 0;font-size:1.15rem}
+.add-shop{margin-top:16px;background:var(--surface)}
+.add-shop summary{font-size:1rem;padding:14px 16px;color:var(--user)}
+.add-shop .lead{margin:0;font-size:.9rem;color:var(--muted)}
+.post-form select{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text);width:100%}
+#add-map{height:280px;border-radius:10px;border:1px solid var(--line);z-index:0}
+.post-form button.ghost{background:transparent;color:var(--user);border:2px solid var(--user)}
+.add-shop button[type=submit]{background:var(--user)}
 .card-photo{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;margin-bottom:6px;display:block;height:auto}
 .visit{margin:0;font-size:.85rem;font-weight:700;color:var(--accent)}
 .posts:empty{display:none}
@@ -72,7 +80,7 @@ h2{font-size:1.35rem;margin:40px 0 12px}
 .post-form input:not([type=checkbox]),.post-form textarea{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);
   border-radius:8px;background:var(--surface);color:var(--text);width:100%}
 .post-form input[type=file]{padding:6px}
-.post-form .req{display:inline;font-size:.72rem;color:#fff;background:var(--accent);border-radius:4px;padding:0 6px;margin-left:4px}
+.post-form .req{align-self:flex-start;display:inline;font-size:.72rem;color:#fff;background:var(--accent);border-radius:4px;padding:0 6px;margin-left:4px}
 .post-form button{font:inherit;font-weight:700;padding:10px;border-radius:999px;border:0;background:var(--accent);color:#fff;cursor:pointer}
 .post-form button:disabled{opacity:.6;cursor:wait}
 .post-form .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
@@ -159,8 +167,34 @@ footer{padding:24px 0 48px;color:var(--muted);font-size:.8rem;border-top:1px sol
     <span><span class="dot" style="background:var(--gotochi)"></span>ご当地ラーメン</span>
     <span><span class="dot" style="background:var(--meiten)"></span>有名店・人気系統</span>
     <span><span class="dot" style="background:var(--local)"></span>おすすめの店</span>
+    <span><span class="dot" style="background:var(--user)"></span>みんなの追加</span>
     <span>※ピンはエリアのおおよその位置です</span>
   </div>
+
+  <details class="post-form add-shop" id="add-shop">
+    <summary>➕ お店を追加する（みんなで作るマップ）</summary>
+    <form id="add-form" novalidate>
+      <p class="lead">千葉県内のラーメン店を、だれでも追加できます。追加したお店はすぐ地図に<strong style="color:var(--user)">紫のピン</strong>で載ります。</p>
+      <label>店名 <span class="req">必須</span><input name="name" maxlength="60" required placeholder="例：らーめん〇〇 浦安店"></label>
+      <label>住所 <span class="req">必須</span><input name="address" maxlength="120" required placeholder="例：浦安市堀江2-29-2"></label>
+      <button type="button" class="ghost" id="geo-btn">住所から場所を探す</button>
+      <div id="add-map" role="region" aria-label="お店の場所を決める地図"></div>
+      <p class="form-note" id="geo-msg">住所を入れて「住所から場所を探す」を押すか、地図をタップしてピンを立ててください。ピンは指で動かせます。</p>
+      <label>ジャンル<select name="genre">
+        <option value="">選ばない</option><option>醤油</option><option>味噌</option><option>塩</option><option>豚骨</option>
+        <option>家系</option><option>二郎系</option><option>鶏白湯</option><option>煮干し</option><option>つけ麺</option>
+        <option>担々麺</option><option>まぜそば</option><option>町中華</option><option>その他</option></select></label>
+      <label>おすすめメニュー（なくてもOK）<input name="menu" maxlength="60" placeholder="例：ネギ味噌ラーメン"></label>
+      <label>ひとこと感想（なくてもOK）<textarea name="comment" maxlength="500" rows="3" placeholder="スープや麺の感想、お店の雰囲気など"></textarea></label>
+      <label>ニックネーム（なくてもOK）<input name="nickname" maxlength="30" autocomplete="nickname"></label>
+      <label>ラーメンの写真（なくてもOK）<input name="photo" type="file" accept="image/*"></label>
+      <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <label class="check"><input type="checkbox" name="ok" required> お店の情報は正しく、写真はラーメンが写っていて人や個人情報が写っていない、自分で撮ったものです</label>
+      <button type="submit">お店を追加する</button>
+      <p class="form-msg" role="status"></p>
+      <p class="form-note">追加したお店はすぐに掲載されます。閉店したお店やルールに合わない投稿は、管理人が取り下げることがあります。写真の位置情報（GPS）は送信前に取り除きます。</p>
+    </form>
+  </details>
 
   <section class="feature" aria-labelledby="feature-title">
     <p class="feature-kicker">いま応援したい一杯</p>
@@ -184,6 +218,7 @@ footer{padding:24px 0 48px;color:var(--muted);font-size:.8rem;border-top:1px sol
     <button data-f="gotochi" aria-pressed="false">ご当地ラーメン</button>
     <button data-f="meiten" aria-pressed="false">有名店・人気系統</button>
     <button data-f="local" aria-pressed="false">おすすめの店</button>
+    <button data-f="user" aria-pressed="false">みんなの追加</button>
   </div>
   <div class="grid" id="list"></div>
 
@@ -367,11 +402,11 @@ const GMAP_Q = {
   sasamoto:"笹本爲次郎商店 千葉市稲毛区小仲台1-6-21", sugitaya:"杉田家 千葉祐光店 千葉市中央区祐光4-17-7",
   kokage:"らーめん木陰 四街道市", torisuke:"鶏すけ 酒々井町", fukunoji:"らあめん福のじ 木更津市"
 };
-const gmapURL = r => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(GMAP_Q[r.id] || r.name);
+const gmapURL = r => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(r.gq || GMAP_Q[r.id] || r.name);
 const gmapLink = (r, cls="gmap") => `<a class="${cls}" href="${gmapURL(r)}" target="_blank" rel="noopener">Googleマップで開く ↗</a>`;
 
 const css = getComputedStyle(document.documentElement);
-const TYPES = {gotochi:"ご当地ラーメン", meiten:"有名店・人気系統", local:"おすすめの店"};
+const TYPES = {gotochi:"ご当地ラーメン", meiten:"有名店・人気系統", local:"おすすめの店", user:"みんなの追加"};
 const color = t => css.getPropertyValue("--"+t).trim();
 const label = t => TYPES[t];
 
@@ -385,18 +420,21 @@ function zoomTo(r){
   map.flyTo([r.lat,r.lng], Math.max(map.getZoom(), SHOP_ZOOM), {duration:0.8});
 }
 
+function addMarker(r){
+  if(!map) return;
+  markers[r.id] = L.circleMarker([r.lat,r.lng],{radius:10,color:"#fff",weight:2,fillColor:color(r.type),fillOpacity:1})
+    .addTo(map)
+    .bindPopup(`<strong>${r.name}</strong><br>${r.area}<br><small>${r.shop}</small><br>${gmapLink(r,"gmap-pop")}`)
+    // ピンを押したら、そのお店の周りまで自動でズーム
+    .on("click", ()=> zoomTo(r));
+}
+
 if (window.L) {
   map = L.map("map",{scrollWheelZoom:false}).setView([35.48,140.12],9);
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
     maxZoom:18, attribution:"&copy; OpenStreetMap contributors"
   }).addTo(map);
-  RAMEN.forEach(r=>{
-    markers[r.id] = L.circleMarker([r.lat,r.lng],{radius:10,color:"#fff",weight:2,fillColor:color(r.type),fillOpacity:1})
-      .addTo(map)
-      .bindPopup(`<strong>${r.name}</strong><br>${r.area}<br><small>${r.shop}</small><br>${gmapLink(r,"gmap-pop")}`)
-      // ピンを押したら、そのお店の周りまで自動でズーム
-      .on("click", ()=> zoomTo(r));
-  });
+  RAMEN.forEach(addMarker);
 
   // すべてのピンが収まる表示（最初の表示と「全体表示」ボタンで使う）
   const allBounds = L.latLngBounds(RAMEN.map(r=>[r.lat,r.lng]));
@@ -428,7 +466,9 @@ if (window.L) {
 
 // List
 const list = document.getElementById("list");
+let curF = "all";
 function render(f){
+  curF = f;
   list.innerHTML = "";
   RAMEN.filter(r=>f==="all"||r.type===f).forEach(r=>{
     const el = document.createElement("article");
@@ -439,8 +479,8 @@ function render(f){
       <h3>${r.name}</h3>
       ${r.visit ? `<p class="visit">📷 ${r.visit}</p>` : ""}
       <p class="area">📍 ${r.area}</p>
-      <p>${r.desc}</p>
-      <ul class="points">${r.points.map(p=>`<li>${p}</li>`).join("")}</ul>
+      ${r.desc ? `<p>${r.desc}</p>` : ""}
+      ${r.points.length ? `<ul class="points">${r.points.map(p=>`<li>${p}</li>`).join("")}</ul>` : ""}
       <p class="area">${r.shop}</p>
       ${gmapLink(r)}
       <div class="posts" data-shop="${r.id}">${postsHTML(r.id)}</div>
@@ -553,6 +593,114 @@ async function loadPosts(){
     document.querySelectorAll(".posts").forEach(d=>{ d.innerHTML = postsHTML(d.dataset.shop); });
   }catch(e){ /* オフラインなどで読めなくても一覧はそのまま */ }
 }
+// ===== みんなが追加したお店（Supabase・すぐ掲載／管理人があとから取り下げ可） =====
+const toUserShop = s => ({
+  id:"u-"+s.id, type:"user", user:true, name:esc(s.name), area:esc(s.address), lat:s.lat, lng:s.lng,
+  desc:esc(s.comment || ""),
+  points:[s.genre && "ジャンル："+esc(s.genre), s.menu && "おすすめ："+esc(s.menu)].filter(Boolean),
+  shop:`みんなの追加：${s.nickname ? esc(s.nickname)+"さん" : "ななしさん"}・${new Date(s.created_at).toLocaleDateString("ja-JP")}`,
+  gq:s.name+" "+s.address
+});
+async function loadUserShops(){
+  try{
+    const res = await fetch(`${SB_URL}/rest/v1/user_shops?select=id,name,address,lat,lng,genre,menu,comment,nickname,created_at&status=eq.approved&order=created_at.asc&limit=1000`, {headers:SB_HEAD});
+    if(!res.ok) return;
+    (await res.json()).forEach(s=>{
+      if(RAMEN.some(r=>r.id==="u-"+s.id)) return;
+      const r = toUserShop(s); RAMEN.push(r); addMarker(r);
+    });
+    render(curF);
+  }catch(e){ /* 読めなくても既存の一覧はそのまま */ }
+}
+
+const CHIBA = {s:34.85, n:36.15, w:139.65, e:140.95};
+const inChiba = (lat,lng) => lat>=CHIBA.s && lat<=CHIBA.n && lng>=CHIBA.w && lng<=CHIBA.e;
+const normName = n => String(n).replace(/<[^>]*>|&[a-z#0-9]+;/gi,"").replace(/[\s　・()（）「」]/g,"").toLowerCase();
+const distKm = (a,b,c,d) => { const R=6371, r=Math.PI/180, x=(c-a)*r, y=(d-b)*r*Math.cos((a+c)/2*r); return R*Math.sqrt(x*x+y*y); };
+
+const addForm = document.getElementById("add-form");
+const geoMsg = document.getElementById("geo-msg");
+let addMap = null, addPin = null;
+function setPin(lat,lng,zoom){
+  if(!addMap) return;
+  if(addPin) addPin.setLatLng([lat,lng]);
+  else addPin = L.marker([lat,lng],{draggable:true}).addTo(addMap);
+  addMap.setView([lat,lng], zoom || Math.max(addMap.getZoom(),16));
+}
+document.getElementById("add-shop").addEventListener("toggle", e=>{
+  if(!e.target.open || addMap || !window.L) return;
+  addMap = L.map("add-map",{scrollWheelZoom:false}).setView([35.6,140.1],9);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19, attribution:"&copy; OpenStreetMap contributors"}).addTo(addMap);
+  addMap.on("click", ev=>{ setPin(ev.latlng.lat, ev.latlng.lng, addMap.getZoom()); geoMsg.textContent = "ピンを立てました。ずれていたら指で動かしてください。"; });
+});
+document.getElementById("geo-btn").addEventListener("click", async ()=>{
+  const a = addForm.address.value.trim();
+  if(!a){ geoMsg.textContent = "先に住所を入れてください。"; return; }
+  geoMsg.textContent = "場所を探しています…";
+  try{
+    const q = /^千葉県/.test(a) ? a : "千葉県" + a;
+    const res = await fetch("https://msearch.gsi.go.jp/address-search/AddressSearch?q=" + encodeURIComponent(q));
+    const rows = res.ok ? await res.json() : [];
+    const hit = rows.find(x=>{ const [lng,lat]=x.geometry.coordinates; return inChiba(lat,lng); });
+    if(!hit){ geoMsg.textContent = "住所から場所が見つかりませんでした。地図をタップしてピンを立ててください。"; return; }
+    const [lng,lat] = hit.geometry.coordinates;
+    setPin(lat,lng,17);
+    geoMsg.textContent = `「${hit.properties.title}」にピンを立てました。お店の場所とずれていたら、ピンを指で動かしてください。`;
+  }catch(err){ geoMsg.textContent = "場所を探せませんでした。地図をタップしてピンを立ててください。"; }
+});
+
+addForm.addEventListener("submit", async e=>{
+  e.preventDefault();
+  const f = addForm, msg = f.querySelector(".form-msg"), btn = f.querySelector("button[type=submit]");
+  const v = k => f[k].value.trim();
+  const name = v("name"), address = v("address"), genre = v("genre"), menu = v("menu"), comment = v("comment"), nickname = v("nickname");
+  const file = f.photo.files[0];
+  const fail = t => { msg.className = "form-msg err"; msg.textContent = t; };
+  msg.className = "form-msg";
+  if(f.website.value) return;                       // ロボット対策
+  if(!name) return fail("店名を入力してください。");
+  if(!address) return fail("住所を入力してください。");
+  if(!addPin) return fail("「住所から場所を探す」を押すか、地図をタップしてお店の場所にピンを立ててください。");
+  const {lat,lng} = addPin.getLatLng();
+  if(!inChiba(lat,lng)) return fail("千葉県内のお店を追加してください。");
+  const dup = RAMEN.find(r=>{ const a=normName(r.name), b=normName(name); return a && b && (a.includes(b)||b.includes(a)) && distKm(r.lat,r.lng,lat,lng) < 1.5; });
+  if(dup) return fail(`「${dup.name.replace(/<[^>]*>/g,"")}」がすでに近くに載っています。そのお店のカードから写真や感想を投稿してください。`);
+  if(!f.ok.checked) return fail("確認のチェックを入れてください。");
+  btn.disabled = true; msg.textContent = "追加しています…";
+  try{
+    const res = await fetch(`${SB_URL}/rest/v1/user_shops`, {method:"POST",
+      headers:{...SB_HEAD, "Content-Type":"application/json", Prefer:"return=representation"},
+      body: JSON.stringify({name, address, lat:+lat.toFixed(6), lng:+lng.toFixed(6), genre:genre||null, menu:menu||null, comment:comment||null, nickname:nickname||null})});
+    if(!res.ok) throw new Error("お店を追加できませんでした。");
+    const s = (await res.json())[0];
+    let note = "";
+    if(file){
+      try{
+        if(!file.type.startsWith("image/")) throw 0;
+        const blob = await shrinkPhoto(file);
+        if(blob.size > 3*1024*1024) throw 0;
+        const photo_path = "posts/" + crypto.randomUUID() + ".jpg";
+        const up = await fetch(`${SB_URL}/storage/v1/object/post-photos/${photo_path}`, {method:"POST", headers:{...SB_HEAD, "Content-Type":"image/jpeg"}, body:blob});
+        if(!up.ok) throw 0;
+        const pr = await fetch(`${SB_URL}/rest/v1/shop_posts`, {method:"POST",
+          headers:{...SB_HEAD, "Content-Type":"application/json", Prefer:"return=minimal"},
+          body: JSON.stringify({shop_id:"u-"+s.id, nickname:nickname||null, comment: comment || "お店を追加しました", photo_path})});
+        if(!pr.ok) throw 0;
+      }catch(_){ note = "（写真は送れませんでした。お店のカードからもう一度投稿できます）"; }
+    }
+    const r = toUserShop(s); RAMEN.push(r); addMarker(r);
+    f.reset(); if(addPin){ addMap.removeLayer(addPin); addPin = null; }
+    geoMsg.textContent = "住所を入れて「住所から場所を探す」を押すか、地図をタップしてピンを立ててください。ピンは指で動かせます。";
+    document.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.f==="all")));
+    render("all");
+    Object.keys(POSTS).forEach(k=>delete POSTS[k]); loadPosts();
+    msg.className = "form-msg ok"; msg.textContent = "ありがとうございます！お店を追加しました。地図に紫のピンで載っています。" + note;
+    if(map){ document.getElementById("map").scrollIntoView({behavior:"smooth",block:"center"}); zoomTo(r); markers[r.id].openPopup(); }
+  }catch(err){
+    fail((err.message || "追加できませんでした。") + " 時間をおいてもう一度お試しください。");
+  }finally{ btn.disabled = false; }
+});
+
 document.querySelectorAll(".filters button").forEach(b=>{
   b.addEventListener("click",()=>{
     document.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed","false"));
@@ -562,6 +710,7 @@ document.querySelectorAll(".filters button").forEach(b=>{
 });
 render("all");
 loadPosts();
+loadUserShops();
 
 // 写真をタップすると画面いっぱいに拡大
 const lb = document.createElement("dialog");
