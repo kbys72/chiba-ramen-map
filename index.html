@@ -6,6 +6,8 @@
 <title>千葉ラーメンMAP</title>
 <meta name="description" content="千葉県のご当地ラーメンと有名店をマップで紹介。豪雨と台風25号で被害を受けた千葉を、食べて応援しよう。">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DotGothic16&display=swap">
 <style>
 :root{
   --bg:#fbf7f1; --surface:#ffffff; --text:#2a211b; --muted:#6f6358; --line:#e8dfd4;
@@ -122,6 +124,63 @@ a.feature-btn{text-decoration:none;display:inline-block}
 .feature-btn{font:inherit;font-weight:700;padding:10px 20px;border-radius:999px;border:0;cursor:pointer;
   background:#fff;color:#9a3412}
 .feature-btn:hover{opacity:.9}
+/* ===== 千葉ラーメン冒険（ドラクエ風） ===== */
+.adv{margin-top:40px}
+.adv h2{margin:0 0 6px}
+.adv-lead{margin:0 0 14px;color:var(--muted)}
+.dq{font-family:"DotGothic16","Hiragino Sans",monospace;background:#0b0b1e;color:#fff;border:3px solid #fff;border-radius:10px;
+  box-shadow:0 0 0 3px #0b0b1e,0 6px 18px rgba(0,0,0,.25);padding:18px 18px 16px;line-height:1.8;letter-spacing:.04em}
+.dq + .dq{margin-top:16px}
+.dq h3{margin:0 0 8px;font-size:1.1rem;font-weight:400;color:#ffd84a}
+.dq p{margin:0 0 8px}
+.dq small{color:#c9c9e6}
+.dq label{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+.dq input,.dq select{font:inherit;font-size:16px;padding:8px 10px;border:2px solid #fff;border-radius:6px;background:#000;color:#fff;width:100%}
+.dq input:focus-visible,.dq select:focus-visible,.dq button:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
+.dq button{font:inherit;font-size:1rem;min-height:44px;padding:8px 16px;border-radius:6px;border:2px solid #fff;background:transparent;color:#fff;cursor:pointer}
+.dq button:hover{background:#fff;color:#0b0b1e}
+.dq button.primary{background:#fff;color:#0b0b1e}
+.dq button.primary:hover{background:#ffd84a;border-color:#ffd84a}
+.dq-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.dq-cmd{list-style:none;padding:0;margin:0}
+.dq-cmd li::before{content:"▶ ";color:#ffd84a}
+.dq-err{color:#ff8a8a;min-height:1.4em;margin:6px 0 0}
+.spell{font-size:clamp(1.3rem,6vw,1.9rem);letter-spacing:.18em;color:#ffd84a;margin:10px 0;word-break:break-all;text-align:center;
+  border:2px dashed #ffd84a;border-radius:8px;padding:10px}
+.stat{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;margin:6px 0 10px}
+.stat dt{color:#c9c9e6}.stat dd{margin:0}
+.stat .big{font-size:1.4rem;color:#ffd84a}
+.bar{height:10px;border:2px solid #fff;border-radius:6px;overflow:hidden;margin:4px 0 2px}
+.bar i{display:block;height:100%;background:#ffd84a}
+.badges{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0;padding:0;list-style:none}
+.badges li{border:2px solid #555;border-radius:6px;padding:2px 10px;color:#777;font-size:.9rem}
+.badges li.on{border-color:#ffd84a;color:#ffd84a}
+.adv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:16px}
+.adv-grid .dq + .dq{margin-top:0}
+.ptable{width:100%;border-collapse:collapse;margin:4px 0 10px;font-size:.95rem}
+.ptable td{padding:3px 0;border-bottom:1px dotted #444}
+.ptable td:last-child{text-align:right;color:#ffd84a;white-space:nowrap}
+.quests{list-style:none;padding:0;margin:0}
+.quests li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dotted #444}
+.quests li b{font-weight:400;color:#ffd84a;white-space:nowrap}
+.quests li.done{color:#8f8}
+.quests li.done::before{content:"✔ "}
+.rank-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.rank-tabs button[aria-pressed="true"]{background:#fff;color:#0b0b1e}
+.rank-tabs select{width:auto;flex:1;min-width:140px}
+.rank{width:100%;border-collapse:collapse}
+.rank td{padding:4px 2px;border-bottom:1px dotted #444}
+.rank td:first-child{width:3em;color:#ffd84a}
+.rank td:last-child{text-align:right;white-space:nowrap}
+.rank tr.me td{color:#8ff}
+.quest-pt{margin:2px 0 0;font-size:.85rem;font-weight:700;color:#7c3aed}
+:root[data-theme="dark"] .quest-pt{color:#c4b5fd}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .quest-pt{color:#c4b5fd}}
+.tag.quest{background:#0b0b1e;color:#ffd84a;font-family:"DotGothic16",monospace;font-weight:400}
+#dq-toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(92vw,520px);z-index:1000;cursor:pointer}
+#dq-toast[hidden]{display:none}
+@media (prefers-reduced-motion:no-preference){#dq-toast:not([hidden]){animation:pop .25s ease-out}}
+@keyframes pop{from{transform:translate(-50%,20px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
 footer{padding:24px 0 48px;color:var(--muted);font-size:.8rem;border-top:1px solid var(--line)}
 .reset-ctrl a{width:auto !important;padding:0 8px;font-size:12px;font-weight:700;color:#333}
 .leaflet-popup-content{font-family:inherit;line-height:1.6}
@@ -196,6 +255,38 @@ footer{padding:24px 0 48px;color:var(--muted);font-size:.8rem;border-top:1px sol
     </form>
   </details>
 
+  <section class="adv" id="adventure" aria-labelledby="adv-title">
+    <h2 id="adv-title">⚔️ 千葉ラーメン冒険</h2>
+    <p class="adv-lead">ラーメンを食べに行って投稿すると、ポイントが貯まってレベルが上がります。遠くの房総へ行くほど、特別クエストのお店ほど高得点。千葉を冒険しよう！</p>
+    <div class="dq" id="adv-account" aria-live="polite"><p>ぼうけんのしょを よみこんでいます…</p></div>
+    <div class="adv-grid">
+      <div class="dq" id="adv-quests">
+        <h3>📜 クエストと ポイント</h3>
+        <table class="ptable">
+          <tr><td>かんそうを とうこう</td><td>10pt</td></tr>
+          <tr><td>ラーメンの しゃしんつきで とうこう</td><td>30pt</td></tr>
+          <tr><td>あたらしい おみせを ついか</td><td>100pt</td></tr>
+        </table>
+        <table class="ptable">
+          <tr><td>北西部（浦安・市川・船橋・松戸・柏・千葉市など）</td><td>×1</td></tr>
+          <tr><td>中部（成田・佐倉・市原・木更津など）</td><td>×2</td></tr>
+          <tr><td>房総の南（勝浦・鴨川・館山・富津・長柄・大網白里など）</td><td>×3</td></tr>
+        </table>
+        <h3>🏆 とくべつクエスト（しゃしんつき）</h3>
+        <ul class="quests" id="quest-list"></ul>
+        <p><small>おなじ おみせで ポイントが もらえるのは 1日1かいまで。ルールに あわない とうこうは とりさげられ、ポイントも きえます。</small></p>
+      </div>
+      <div class="dq" id="adv-rank">
+        <h3>👑 ランキング</h3>
+        <div class="rank-tabs">
+          <button type="button" data-scope="all" aria-pressed="true">千葉県ぜんたい</button>
+          <select id="rank-town" aria-label="まちを えらぶ"></select>
+        </div>
+        <table class="rank" id="rank-table"><tr><td colspan="4">よみこみちゅう…</td></tr></table>
+      </div>
+    </div>
+  </section>
+
   <section class="feature" aria-labelledby="feature-title">
     <p class="feature-kicker">いま応援したい一杯</p>
     <h2 id="feature-title">ラーメン みたけ <span>大網白里市</span></h2>
@@ -231,6 +322,7 @@ footer{padding:24px 0 48px;color:var(--muted);font-size:.8rem;border-top:1px sol
 <footer>
   <div class="wrap">千葉ラーメンMAP ／ 食べて応援、がんばろう千葉 ／ 地図データ © OpenStreetMap contributors</div>
 </footer>
+<div id="dq-toast" class="dq" role="status" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -476,7 +568,9 @@ function render(f){
     el.innerHTML = `
       ${r.img ? `<img class="card-photo zoomable" tabindex="0" src="${r.img}" alt="${r.imgAlt || r.name}" width="900" height="1200" loading="lazy">` : ""}
       <span class="tag ${r.type}">${label(r.type)}</span>
+      ${BONUS[r.id] ? `<span class="tag quest">🏆 とくべつクエスト</span>` : ""}
       <h3>${r.name}</h3>
+      ${questLine(r)}
       ${r.visit ? `<p class="visit">📷 ${r.visit}</p>` : ""}
       <p class="area">📍 ${r.area}</p>
       ${r.desc ? `<p>${r.desc}</p>` : ""}
@@ -527,6 +621,7 @@ function formHTML(id){
       <label class="check"><input type="checkbox" name="ok" required> ラーメンが写っていて、人や個人情報が写っていない、自分で撮った写真です</label>
       <button type="submit">投稿する</button>
       <p class="form-msg" role="status"></p>
+      <p class="form-note adv-hint">⚔️ 冒険者登録していると、投稿でポイントが貯まります（「千葉ラーメン冒険」から登録）。</p>
       <p class="form-note">投稿はすぐに掲載されます。ラーメンが写っていて、人が写っていない写真をお願いします。ルールに合わない投稿は管理人が取り下げることがあります。写真の位置情報（GPS）は送信前に取り除きます。</p>
     </form>
   </details>`;
@@ -563,10 +658,16 @@ async function submitPost(e, shopId){
         {method:"POST", headers:{...SB_HEAD, "Content-Type":"image/jpeg"}, body:blob});
       if(!up.ok) throw new Error("写真を送れませんでした。");
     }
-    const res = await fetch(`${SB_URL}/rest/v1/shop_posts`, {method:"POST",
-      headers:{...SB_HEAD, "Content-Type":"application/json", Prefer:"return=minimal"},
-      body: JSON.stringify({shop_id:shopId, nickname: nickname || null, comment, photo_path})});
-    if(!res.ok) throw new Error("送信できませんでした。");
+    let got = null;
+    if(advToken()){
+      got = await rpc("submit_post", {p_token:advToken(), p_shop_id:shopId, p_nickname:nickname||null, p_comment:comment, p_photo_path:photo_path});
+    }else{
+      const res = await fetch(`${SB_URL}/rest/v1/shop_posts`, {method:"POST",
+        headers:{...SB_HEAD, "Content-Type":"application/json", Prefer:"return=minimal"},
+        body: JSON.stringify({shop_id:shopId, nickname: nickname || null, comment, photo_path})});
+      if(!res.ok) throw new Error("送信できませんでした。");
+    }
+    if(got) announcePoints(got);
     f.reset();
     Object.keys(POSTS).forEach(k=>delete POSTS[k]); loadPosts();
     msg.textContent = "ありがとうございます！投稿を掲載しました。";
@@ -593,6 +694,205 @@ async function loadPosts(){
     document.querySelectorAll(".posts").forEach(d=>{ d.innerHTML = postsHTML(d.dataset.shop); });
   }catch(e){ /* オフラインなどで読めなくても一覧はそのまま */ }
 }
+// ===== 千葉ラーメン冒険（ポイント計算はデータベース側。ここは表示用） =====
+const BONUS = {mitake:300, arirang:300, takeoka:200, katsuura:200};
+const QUESTS = [
+  {id:"mitake",   name:"みたけを おうえんせよ（大網白里）"},
+  {id:"arirang",  name:"まぼろしの アリランを たべよ（長柄）"},
+  {id:"takeoka",  name:"くろい スープの なぞ（竹岡式）"},
+  {id:"katsuura", name:"あかい タンタンメンを せいはせよ（勝浦）"}
+];
+function zoneMult(lat,lng){
+  if(lat < 35.36 || (lat < 35.47 && lng > 140.15) || (lat < 35.55 && lng > 140.25)) return 3;
+  if(lng < 140.16 && lat > 35.55) return 1;
+  return 2;
+}
+function questLine(r){
+  const m = zoneMult(r.lat, r.lng), b = BONUS[r.id] || 0;
+  return `<p class="quest-pt">⚔️ しゃしんつき ${30*m + b}pt ／ かんそう ${10*m}pt${m>1 ? `（エリア×${m}）` : ""}</p>`;
+}
+const LV = [0,30,80,150,250,400,600,850,1150,1500,2000,2600,3300,4100,5000,6000,7200,8500,10000];
+const levelOf = pt => { let l = 0; while(l < LV.length && pt >= LV[l]) l++; return l; };
+const titleOf = lv => lv>=16?"ラーメン王":lv>=13?"麺の賢者":lv>=10?"房総の勇者":lv>=7?"スープの戦士":lv>=4?"麺の冒険者":"みならい麺旅人";
+const TOWNS = ["千葉市","銚子市","市川市","船橋市","館山市","木更津市","松戸市","野田市","茂原市","成田市","佐倉市","東金市","旭市","習志野市","柏市","勝浦市","市原市","流山市","八千代市","我孫子市","鴨川市","鎌ケ谷市","君津市","富津市","浦安市","四街道市","袖ケ浦市","八街市","印西市","白井市","富里市","南房総市","匝瑳市","香取市","山武市","いすみ市","大網白里市","酒々井町","栄町","神崎町","多古町","東庄町","九十九里町","芝山町","横芝光町","一宮町","睦沢町","長生村","白子町","長柄町","長南町","大多喜町","御宿町","鋸南町","千葉県外"];
+const TOKEN_KEY = "chibaRamenSpell";
+let ME = null;
+const advToken = () => { try{ return localStorage.getItem(TOKEN_KEY) || ""; }catch(e){ return ""; } };
+const setToken = t => { try{ t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); }catch(e){} };
+async function rpc(fn, body){
+  const res = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {method:"POST", headers:{...SB_HEAD, "Content-Type":"application/json"}, body:JSON.stringify(body)});
+  const data = await res.json().catch(()=>null);
+  if(!res.ok){
+    const m = (data && data.message) || "";
+    throw new Error(m.includes("NAME_TAKEN") ? "その なまえは もう つかわれています。"
+      : m.includes("NAME_LENGTH") ? "なまえは 1〜12もじで いれてください。"
+      : m.includes("BAD_TOKEN") ? "ふっかつのじゅもんが ちがいます。"
+      : "つうしんに しっぱいしました。じかんを おいて もういちど ためしてください。");
+  }
+  return data;
+}
+const toast = document.getElementById("dq-toast");
+let toastTimer = null;
+function say(html){
+  toast.innerHTML = html; toast.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ toast.hidden = true; }, 6000);
+}
+toast.addEventListener("click", ()=>{ toast.hidden = true; });
+async function announcePoints(g){
+  const who = ME ? esc(ME.name) : "あなた";
+  const before = ME ? levelOf(ME.points) : 0;
+  if(g.points > 0){
+    let detail = g.shopAdded ? "あたらしい おみせを みつけた！" : "";
+    if(!g.shopAdded && g.mult > 1) detail += `エリアボーナス ×${g.mult}！ `;
+    if(!g.shopAdded && g.bonus) detail += `とくべつクエスト +${g.bonus}pt！`;
+    say(`<p>${detail}</p><p>${who}は <span style="color:#ffd84a">${g.points}ポイント</span>を てにいれた！</p>`);
+  }else if(g.already){
+    say(`<p>${who}は きょう すでに この おみせで ポイントを もらっている。</p><p><small>とうこうは けいさい されました。</small></p>`);
+  }
+  await loadMe(); loadRanking();
+  if(ME && levelOf(ME.points) > before && g.points > 0){
+    setTimeout(()=> say(`<p>てれれれってってってー♪</p><p>${esc(ME.name)}は レベル${levelOf(ME.points)}に あがった！</p><p>しょうごう「${titleOf(levelOf(ME.points))}」</p>`), 2600);
+  }
+}
+
+const acct = document.getElementById("adv-account");
+function badgesHTML(){
+  const v = new Set(ME.visits || []);
+  const south = [...v].filter(id=>{ const r = RAMEN.find(x=>x.id===id); return r && zoneMult(r.lat,r.lng)===3; }).length;
+  const list = [
+    ["三大ご当地制覇", ["takeoka","katsuura","arirang"].every(x=>v.has(x))],
+    ["みたけの応援団", v.has("mitake")],
+    ["房総の旅人（南部3軒）", south >= 3],
+    ["食べ歩き10軒", v.size >= 10],
+    ["はじめての開拓", ME.shops >= 1],
+    ["開拓者（3軒追加）", ME.shops >= 3]
+  ];
+  return `<ul class="badges">${list.map(([n,on])=>`<li class="${on?"on":""}">${on?"🏅":"🔒"} ${n}</li>`).join("")}</ul>`;
+}
+function renderAccount(){
+  if(ME){
+    const lv = levelOf(ME.points), lo = LV[lv-1] || 0, hi = LV[lv];
+    const pct = hi ? Math.round((ME.points-lo)/(hi-lo)*100) : 100;
+    acct.innerHTML = `
+      <h3>📖 ぼうけんのしょ</h3>
+      <dl class="stat">
+        <dt>なまえ</dt><dd>${esc(ME.name)}</dd>
+        <dt>まち</dt><dd>${esc(ME.town)}</dd>
+        <dt>レベル</dt><dd><span class="big">Lv.${lv}</span>　${titleOf(lv)}</dd>
+        <dt>ポイント</dt><dd><span class="big">${ME.points}</span> pt</dd>
+        <dt>じゅんい</dt><dd>千葉県 ${ME.rank}い ／ ${esc(ME.town)} ${ME.town_rank}い</dd>
+        <dt>とうこう</dt><dd>${ME.posts}けん ／ ついかした おみせ ${ME.shops}けん</dd>
+      </dl>
+      ${hi ? `<div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div><small>つぎの レベルまで あと ${hi-ME.points}pt</small>` : `<small>さいこう レベルに とうたつ！</small>`}
+      <p style="margin-top:10px">バッジ</p>${badgesHTML()}
+      <div class="dq-actions">
+        <button type="button" id="show-spell">ふっかつのじゅもんを みる</button>
+        <button type="button" id="logout">この スマホから ログアウト</button>
+      </div>
+      <div id="spell-box"></div>`;
+    acct.querySelector("#show-spell").onclick = ()=>{
+      acct.querySelector("#spell-box").innerHTML = `<div class="spell">${esc(advToken())}</div><small>べつの スマホで つづきを あそぶときに いれてください。ひとに おしえないでね。</small>`;
+    };
+    acct.querySelector("#logout").onclick = ()=>{
+      acct.querySelector("#spell-box").innerHTML = `<p>ふっかつのじゅもんを メモしましたか？ メモが ないと、ぼうけんの つづきが できなくなります。</p>
+        <div class="dq-actions"><button type="button" class="primary" id="logout-yes">はい（ログアウト）</button><button type="button" id="logout-no">いいえ</button></div>`;
+      acct.querySelector("#logout-yes").onclick = ()=>{ setToken(""); ME = null; renderAccount(); renderQuests(); loadRanking(); };
+      acct.querySelector("#logout-no").onclick = ()=>{ acct.querySelector("#spell-box").innerHTML = ""; };
+    };
+  }else{
+    acct.innerHTML = `
+      <h3>🗡️ ぼうけんを はじめますか？</h3>
+      <ul class="dq-cmd"><li>ぼうけんしゃとうろく を すると、とうこうで ポイントが たまります。</li><li>メールアドレスは いりません。</li></ul>
+      <div class="dq-actions">
+        <button type="button" class="primary" id="go-new">ぼうけんを はじめる</button>
+        <button type="button" id="go-spell">ふっかつのじゅもんを いれる</button>
+      </div>
+      <div id="acct-form"></div>`;
+    acct.querySelector("#go-new").onclick = showRegister;
+    acct.querySelector("#go-spell").onclick = showSpellInput;
+  }
+  document.querySelectorAll(".adv-hint").forEach(el=>{ el.textContent = ME ? `⚔️ ${ME.name}として とうこうすると ポイントが たまります。` : "⚔️ 冒険者登録していると、投稿でポイントが貯まります（「千葉ラーメン冒険」から登録）。"; });
+}
+function showRegister(){
+  const box = acct.querySelector("#acct-form");
+  box.innerHTML = `<form id="reg-form" novalidate>
+      <label>なまえ（1〜12もじ・ランキングに のります）<input name="name" maxlength="12" required autocomplete="nickname"></label>
+      <label>すんでいる まち<select name="town">${TOWNS.map(t=>`<option${t==="浦安市"?" selected":""}>${t}</option>`).join("")}</select></label>
+      <div class="dq-actions"><button type="submit" class="primary">とうろくする</button></div>
+      <p class="dq-err" role="alert"></p></form>`;
+  const f = box.querySelector("form"); f.name.focus();
+  f.onsubmit = async e=>{
+    e.preventDefault();
+    const err = f.querySelector(".dq-err"), btn = f.querySelector("button");
+    const name = f.name.value.trim();
+    if(!name){ err.textContent = "なまえを いれてください。"; return; }
+    btn.disabled = true; err.textContent = "";
+    try{
+      const out = await rpc("register_player", {p_name:name, p_town:f.town.value});
+      setToken(out.token);
+      acct.querySelector(".dq-actions").hidden = true;
+      box.innerHTML = `<p>ようこそ、${esc(out.name)}！ ぼうけんの はじまりだ！</p>
+        <p>これが あなたの <span style="color:#ffd84a">ふっかつのじゅもん</span>です。</p>
+        <div class="spell">${esc(out.token)}</div>
+        <p><small>スマホを かえたときや、べつの スマホで つづきを あそぶときに ひつようです。かならず メモするか、スクリーンショットを とっておいてください。</small></p>
+        <div class="dq-actions"><button type="button" id="copy-spell">じゅもんを コピー</button><button type="button" class="primary" id="spell-ok">メモした！ ぼうけんへ</button></div>`;
+      box.querySelector("#copy-spell").onclick = async ev=>{ try{ await navigator.clipboard.writeText(out.token); ev.target.textContent = "コピーしました"; }catch(_){ ev.target.textContent = "コピーできませんでした。メモしてください"; } };
+      box.querySelector("#spell-ok").onclick = async ()=>{ await loadMe(); loadRanking(); };
+    }catch(x){ err.textContent = x.message; btn.disabled = false; }
+  };
+}
+function showSpellInput(){
+  const box = acct.querySelector("#acct-form");
+  box.innerHTML = `<form id="spell-form" novalidate>
+      <label>ふっかつのじゅもん（ひらがな16もじ）<input name="spell" maxlength="40" required autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      <div class="dq-actions"><button type="submit" class="primary">じゅもんを となえる</button></div>
+      <p class="dq-err" role="alert"></p></form>`;
+  const f = box.querySelector("form"); f.spell.focus();
+  f.onsubmit = async e=>{
+    e.preventDefault();
+    const err = f.querySelector(".dq-err"), btn = f.querySelector("button");
+    const spell = f.spell.value.replace(/[\s　]/g,"");
+    if(!spell){ err.textContent = "じゅもんを いれてください。"; return; }
+    btn.disabled = true; err.textContent = "";
+    try{
+      const me = await rpc("get_me", {p_token:spell});
+      if(!me){ err.textContent = "じゅもんが ちがいます。"; btn.disabled = false; return; }
+      setToken(spell); ME = me; renderAccount(); renderQuests(); loadRanking();
+      say(`<p>${esc(me.name)}の ぼうけんを さいかいします！</p>`);
+    }catch(x){ err.textContent = x.message; btn.disabled = false; }
+  };
+}
+async function loadMe(){
+  const t = advToken();
+  if(!t){ ME = null; renderAccount(); renderQuests(); return; }
+  try{ ME = await rpc("get_me", {p_token:t}); }catch(e){ /* 通信できないときは前の表示のまま */ }
+  renderAccount(); renderQuests();
+}
+function renderQuests(){
+  const v = new Set((ME && ME.visits) || []);
+  document.getElementById("quest-list").innerHTML = QUESTS.map(q=>{
+    const r = RAMEN.find(x=>x.id===q.id), pt = r ? 30*zoneMult(r.lat,r.lng) + BONUS[q.id] : BONUS[q.id];
+    return `<li class="${v.has(q.id)?"done":""}"><span>${q.name}</span><b>${pt}pt</b></li>`;
+  }).join("");
+}
+const rankTable = document.getElementById("rank-table");
+const rankTown = document.getElementById("rank-town");
+const rankAll = document.querySelector('#adv-rank [data-scope="all"]');
+rankTown.innerHTML = `<option value="">まちごとの ランキング…</option>` + TOWNS.map(t=>`<option>${t}</option>`).join("");
+let rankScope = "";
+async function loadRanking(){
+  rankAll.setAttribute("aria-pressed", String(!rankScope));
+  rankTown.value = rankScope;
+  try{
+    const rows = await rpc("get_ranking", {p_town: rankScope || null, p_limit:30});
+    rankTable.innerHTML = rows.length
+      ? rows.map(x=>`<tr class="${ME && x.name===ME.name ? "me" : ""}"><td>${x.rank}い</td><td>${esc(x.name)}</td><td><small>${esc(x.town)}</small></td><td>${x.points}pt</td></tr>`).join("")
+      : `<tr><td colspan="4">まだ だれも いない…。さいしょの ぼうけんしゃに なろう！</td></tr>`;
+  }catch(e){ rankTable.innerHTML = `<tr><td colspan="4">ランキングを よみこめませんでした。</td></tr>`; }
+}
+rankAll.addEventListener("click", ()=>{ rankScope = ""; loadRanking(); });
+rankTown.addEventListener("change", ()=>{ rankScope = rankTown.value; loadRanking(); });
+
 // ===== みんなが追加したお店（Supabase・すぐ掲載／管理人があとから取り下げ可） =====
 const toUserShop = s => ({
   id:"u-"+s.id, type:"user", user:true, name:esc(s.name), area:esc(s.address), lat:s.lat, lng:s.lng,
@@ -668,11 +968,18 @@ addForm.addEventListener("submit", async e=>{
   if(!f.ok.checked) return fail("確認のチェックを入れてください。");
   btn.disabled = true; msg.textContent = "追加しています…";
   try{
-    const res = await fetch(`${SB_URL}/rest/v1/user_shops`, {method:"POST",
-      headers:{...SB_HEAD, "Content-Type":"application/json", Prefer:"return=representation"},
-      body: JSON.stringify({name, address, lat:+lat.toFixed(6), lng:+lng.toFixed(6), genre:genre||null, menu:menu||null, comment:comment||null, nickname:nickname||null})});
-    if(!res.ok) throw new Error("お店を追加できませんでした。");
-    const s = (await res.json())[0];
+    let s, earned = 0;
+    if(advToken()){
+      const out = await rpc("add_shop", {p_token:advToken(), p_name:name, p_address:address, p_lat:+lat.toFixed(6), p_lng:+lng.toFixed(6),
+        p_genre:genre||"", p_menu:menu||"", p_comment:comment||"", p_nickname:nickname||""});
+      s = out.shop; earned = out.points;
+    }else{
+      const res = await fetch(`${SB_URL}/rest/v1/user_shops`, {method:"POST",
+        headers:{...SB_HEAD, "Content-Type":"application/json", Prefer:"return=representation"},
+        body: JSON.stringify({name, address, lat:+lat.toFixed(6), lng:+lng.toFixed(6), genre:genre||null, menu:menu||null, comment:comment||null, nickname:nickname||null})});
+      if(!res.ok) throw new Error("お店を追加できませんでした。");
+      s = (await res.json())[0];
+    }
     let note = "";
     if(file){
       try{
@@ -682,13 +989,19 @@ addForm.addEventListener("submit", async e=>{
         const photo_path = "posts/" + crypto.randomUUID() + ".jpg";
         const up = await fetch(`${SB_URL}/storage/v1/object/post-photos/${photo_path}`, {method:"POST", headers:{...SB_HEAD, "Content-Type":"image/jpeg"}, body:blob});
         if(!up.ok) throw 0;
-        const pr = await fetch(`${SB_URL}/rest/v1/shop_posts`, {method:"POST",
-          headers:{...SB_HEAD, "Content-Type":"application/json", Prefer:"return=minimal"},
-          body: JSON.stringify({shop_id:"u-"+s.id, nickname:nickname||null, comment: comment || "お店を追加しました", photo_path})});
-        if(!pr.ok) throw 0;
+        if(advToken()){
+          const g = await rpc("submit_post", {p_token:advToken(), p_shop_id:"u-"+s.id, p_nickname:nickname||null, p_comment: comment || "お店を追加しました", p_photo_path:photo_path});
+          earned += g.points;
+        }else{
+          const pr = await fetch(`${SB_URL}/rest/v1/shop_posts`, {method:"POST",
+            headers:{...SB_HEAD, "Content-Type":"application/json", Prefer:"return=minimal"},
+            body: JSON.stringify({shop_id:"u-"+s.id, nickname:nickname||null, comment: comment || "お店を追加しました", photo_path})});
+          if(!pr.ok) throw 0;
+        }
       }catch(_){ note = "（写真は送れませんでした。お店のカードからもう一度投稿できます）"; }
     }
     const r = toUserShop(s); RAMEN.push(r); addMarker(r);
+    if(advToken()) announcePoints({points:earned, shopAdded:true});
     f.reset(); if(addPin){ addMap.removeLayer(addPin); addPin = null; }
     geoMsg.textContent = "住所を入れて「住所から場所を探す」を押すか、地図をタップしてピンを立ててください。ピンは指で動かせます。";
     document.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.f==="all")));
@@ -711,6 +1024,7 @@ document.querySelectorAll(".filters button").forEach(b=>{
 render("all");
 loadPosts();
 loadUserShops();
+loadMe().then(()=>{ if(ME) rankScope = ""; loadRanking(); });
 
 // 写真をタップすると画面いっぱいに拡大
 const lb = document.createElement("dialog");
