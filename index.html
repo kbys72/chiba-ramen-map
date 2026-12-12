@@ -144,6 +144,9 @@ details.fold > summary small{color:var(--muted);font-size:.82rem}
 .muted{color:var(--muted)} .small{font-size:.82rem}
 .adv-row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline}
 .adv-pt{font-size:1.5rem;font-weight:700;color:var(--user)}
+.lv{display:inline-block;font-size:.78rem;font-weight:800;color:#fff;background:var(--user);border-radius:6px;padding:0 6px;vertical-align:2px}
+.lvbar{height:8px;background:var(--line);border-radius:999px;overflow:hidden;margin-top:8px;max-width:420px}
+.lvbar i{display:block;height:100%;background:var(--user);border-radius:999px}
 .adv-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .adv button,.adv select,.adv input{font:inherit;font-size:16px;min-height:44px;border-radius:999px}
 .adv button{padding:6px 16px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer}
@@ -250,6 +253,8 @@ footer{padding:24px 0 48px;color:var(--muted);font-size:.8rem;border-top:1px sol
       </table>
       <p class="sub-title">🏆 特別クエスト（写真付き投稿でボーナス）</p>
       <ul class="quests" id="quest-list"></ul>
+      <p class="sub-title">🎉 レベル</p>
+      <p class="small" style="margin:0 0 6px">ポイントが貯まるとレベルアップ！ Lv.2＝30pt、Lv.3＝80pt、Lv.4＝150pt、Lv.5＝250pt、Lv.6＝400pt、Lv.7＝600pt…（最高Lv.19＝10000pt）</p>
       <p class="muted small">同じお店でポイントがもらえるのは1日1回まで。ルールに合わない投稿は取り下げられ、ポイントも消えます。</p>
     </details>
     <details class="sub" id="rank-box">
@@ -737,6 +742,9 @@ function questLine(r){
   const m = zoneMult(r.lat, r.lng), b = BONUS[r.id] || 0;
   return `<p class="quest-pt">⚔️ 写真付き ${30*m + b}pt ／ 感想 ${10*m}pt</p>`;
 }
+// レベル：この数字のポイントに届くと次のレベル（Lv.1 は 0pt から）
+const LV = [0,30,80,150,250,400,600,850,1150,1500,2000,2600,3300,4100,5000,6000,7200,8500,10000];
+const levelOf = pt => { let l = 0; while(l < LV.length && pt >= LV[l]) l++; return l; };
 const TOWNS = ["千葉市","銚子市","市川市","船橋市","館山市","木更津市","松戸市","野田市","茂原市","成田市","佐倉市","東金市","旭市","習志野市","柏市","勝浦市","市原市","流山市","八千代市","我孫子市","鴨川市","鎌ケ谷市","君津市","富津市","浦安市","四街道市","袖ケ浦市","八街市","印西市","白井市","富里市","南房総市","匝瑳市","香取市","山武市","いすみ市","大網白里市","酒々井町","栄町","神崎町","多古町","東庄町","九十九里町","芝山町","横芝光町","一宮町","睦沢町","長生村","白子町","長柄町","長南町","大多喜町","御宿町","鋸南町","千葉県外"];
 // ----- ログイン（Supabase Auth：メールアドレス＋パスワード） -----
 const AUTH_KEY = "chibaRamenAuth";
@@ -795,6 +803,7 @@ function say(html){
 }
 toast.addEventListener("click", ()=>{ toast.hidden = true; });
 async function announcePoints(g){
+  const beforeLv = ME ? levelOf(ME.points) : 0;
   if(g.points > 0){
     const extra = [g.shopAdded ? "お店の追加" : "", !g.shopAdded && g.mult > 1 ? `エリア×${g.mult}` : "", !g.shopAdded && g.bonus ? `特別クエスト+${g.bonus}` : ""].filter(Boolean).join("・");
     say(`+${g.points}pt 獲得！${extra ? `<small>${extra}</small>` : ""}`);
@@ -802,6 +811,9 @@ async function announcePoints(g){
     say(`投稿しました<small>このお店のポイントは今日もうもらっています（1日1回まで）</small>`);
   }
   await loadMe(); loadRanking();
+  if(ME && g.points > 0 && levelOf(ME.points) > beforeLv){
+    setTimeout(()=> say(`🎉 レベルアップ！ Lv.${levelOf(ME.points)} になりました`), 2500);
+  }
 }
 
 const acct = document.getElementById("adv-account");
@@ -826,10 +838,14 @@ function renderAccount(){
   if(ME){
     acct.innerHTML = `
       <div class="adv-row">
-        <span><strong>${esc(ME.name)}</strong>（${esc(ME.town)}）</span>
+        <span><strong>${esc(ME.name)}</strong> <span class="lv">Lv.${levelOf(ME.points)}</span>（${esc(ME.town)}）</span>
         <span class="adv-pt">${ME.points}pt</span>
         <span class="muted small">千葉県 ${ME.rank}位 ／ ${esc(ME.town)} ${ME.town_rank}位 ／ 投稿 ${ME.posts}件・追加したお店 ${ME.shops}件</span>
       </div>
+      ${(()=>{ const lv = levelOf(ME.points), lo = LV[lv-1] || 0, hi = LV[lv];
+        return hi ? `<div class="lvbar" aria-hidden="true"><i style="width:${Math.round((ME.points-lo)/(hi-lo)*100)}%"></i></div>
+          <p class="muted small" style="margin:2px 0 0">次のレベル（Lv.${lv+1}）まで あと${hi-ME.points}pt</p>`
+          : `<p class="muted small" style="margin:2px 0 0">最高レベルに到達！</p>`; })()}
       <div class="adv-btns"><button type="button" id="logout">ログアウト</button></div>`;
     acct.querySelector("#logout").onclick = async ()=>{
       const t = SESS && SESS.access_token;
@@ -991,7 +1007,7 @@ async function loadRanking(){
   try{
     const rows = await rpc("get_ranking", {p_town: rankScope || null, p_limit:30});
     rankTable.innerHTML = rows.length
-      ? rows.map(x=>`<tr class="${ME && x.name===ME.name ? "me" : ""}"><td>${x.rank}位</td><td>${esc(x.name)}</td><td class="muted small">${esc(x.town)}</td><td>${x.points}pt</td></tr>`).join("")
+      ? rows.map(x=>`<tr class="${ME && x.name===ME.name ? "me" : ""}"><td>${x.rank}位</td><td>${esc(x.name)} <span class="lv">Lv.${levelOf(x.points)}</span></td><td class="muted small">${esc(x.town)}</td><td>${x.points}pt</td></tr>`).join("")
       : `<tr><td colspan="4" class="muted">まだ誰もいません。最初の1人になろう！</td></tr>`;
   }catch(e){ rankTable.innerHTML = `<tr><td colspan="4" class="muted">ランキングを読み込めませんでした。</td></tr>`; }
 }
