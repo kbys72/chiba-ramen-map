@@ -269,7 +269,10 @@ const RAMEN = [
   {
     id:"goemon", type:"local", name:"らーめん 五衛門 浦安店", area:"浦安市 堀江2-29-2（バス「堀江1丁目」すぐ／東西線 浦安駅から徒歩約12〜20分）",
     lat:35.6573, lng:139.8953,
-    desc:"関東風の豚骨ラーメンが看板の町のラーメン店。醤油・味噌・塩の豚骨に、支那そばやつけ麺もそろう。麺のかたさ、脂の量、味の濃さを好みで選べるのがうれしい。",
+    img:"images/goemon.jpg",
+    imgAlt:"らーめん 五衛門 浦安店のネギ味噌ラーメン。山盛りの白髪ねぎ、コーン、味玉、チャーシュー、大きな海苔がのっている",
+    visit:"2026年11月に食べてきました。おすすめはネギ味噌ラーメン",
+    desc:"コクのある味噌スープに、こんもり山盛りの白髪ねぎ。コーン、味玉、チャーシュー、大きな海苔もたっぷりの食べごたえある一杯。関東風の豚骨ラーメンが看板の町のラーメン店。醤油・味噌・塩の豚骨に、支那そばやつけ麺もそろう。麺のかたさ、脂の量、味の濃さを好みで選べるのがうれしい。",
     points:["人気は特製醤油らーめんと、ねぎ味噌らーめん","麺のかたさ・脂の量・味の濃さを選べる","カウンターとテーブル席、子ども用いすもあって家族でも入りやすい"],
     shop:"らーめん 五衛門 浦安店（電話 047-702-8864・専用駐車場なし）"
   },
@@ -455,7 +458,7 @@ function render(f){
   });
 }
 
-// ===== みんなの投稿（Supabase・承認制） =====
+// ===== みんなの投稿（Supabase・すぐ掲載／管理人があとから取り下げ可） =====
 const SB_URL = "https://tpzigoqmpwqxeuyjnqie.supabase.co";
 const SB_KEY = "sb_publishable_x_TcD0J1zimTANITDXn8vg_hqePGWXd"; // 公開用キー（読み書きのルールはデータベース側で制限）
 const SB_HEAD = {apikey: SB_KEY, Authorization: "Bearer " + SB_KEY};
@@ -481,10 +484,10 @@ function formHTML(id){
       <label>感想 <span class="req">必須</span><textarea name="comment" maxlength="500" rows="3" required placeholder="スープや麺の感想、おすすめのトッピングなど"></textarea></label>
       <label>写真（なくてもOK）<input name="photo" type="file" accept="image/*"></label>
       <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <label class="check"><input type="checkbox" name="ok" required> 人の顔や個人情報が写っていない、自分で撮った写真です</label>
+      <label class="check"><input type="checkbox" name="ok" required> ラーメンが写っていて、人や個人情報が写っていない、自分で撮った写真です</label>
       <button type="submit">投稿する</button>
       <p class="form-msg" role="status"></p>
-      <p class="form-note">投稿は管理人が確認してから掲載します。写真の位置情報（GPS）は送信前に取り除きます。</p>
+      <p class="form-note">投稿はすぐに掲載されます。ラーメンが写っていて、人が写っていない写真をお願いします。ルールに合わない投稿は管理人が取り下げることがあります。写真の位置情報（GPS）は送信前に取り除きます。</p>
     </form>
   </details>`;
 }
@@ -515,7 +518,7 @@ async function submitPost(e, shopId){
       if(!file.type.startsWith("image/")) throw new Error("写真のファイルを選んでください。");
       const blob = await shrinkPhoto(file);
       if(blob.size > 3*1024*1024) throw new Error("写真が大きすぎます。");
-      photo_path = "pending/" + crypto.randomUUID() + ".jpg";
+      photo_path = "posts/" + crypto.randomUUID() + ".jpg";
       const up = await fetch(`${SB_URL}/storage/v1/object/post-photos/${photo_path}`,
         {method:"POST", headers:{...SB_HEAD, "Content-Type":"image/jpeg"}, body:blob});
       if(!up.ok) throw new Error("写真を送れませんでした。");
@@ -525,7 +528,8 @@ async function submitPost(e, shopId){
       body: JSON.stringify({shop_id:shopId, nickname: nickname || null, comment, photo_path})});
     if(!res.ok) throw new Error("送信できませんでした。");
     f.reset();
-    msg.textContent = "ありがとうございます！投稿を受け付けました。確認後にここに掲載されます。";
+    Object.keys(POSTS).forEach(k=>delete POSTS[k]); loadPosts();
+    msg.textContent = "ありがとうございます！投稿を掲載しました。";
     msg.classList.add("ok");
   }catch(err){
     msg.textContent = (err.message || "送信できませんでした。") + " 時間をおいてもう一度お試しください。";
