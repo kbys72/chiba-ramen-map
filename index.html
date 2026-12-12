@@ -654,8 +654,8 @@ async function submitPost(e, shopId){
       if(!up.ok) throw new Error("写真を送れませんでした。");
     }
     let got = null;
-    if(advToken()){
-      got = await rpc("submit_post", {p_token:advToken(), p_shop_id:shopId, p_nickname:nickname||null, p_comment:comment, p_photo_path:photo_path});
+    if(ME){
+      got = await rpc("submit_post", {p_token:null, p_shop_id:shopId, p_nickname:nickname||null, p_comment:comment, p_photo_path:photo_path});
     }else{
       const res = await fetch(`${SB_URL}/rest/v1/shop_posts`, {method:"POST",
         headers:{...SB_HEAD, "Content-Type":"application/json", Prefer:"return=minimal"},
@@ -707,18 +707,51 @@ function questLine(r){
   return `<p class="quest-pt">⚔️ 写真付き ${30*m + b}pt ／ 感想 ${10*m}pt</p>`;
 }
 const TOWNS = ["千葉市","銚子市","市川市","船橋市","館山市","木更津市","松戸市","野田市","茂原市","成田市","佐倉市","東金市","旭市","習志野市","柏市","勝浦市","市原市","流山市","八千代市","我孫子市","鴨川市","鎌ケ谷市","君津市","富津市","浦安市","四街道市","袖ケ浦市","八街市","印西市","白井市","富里市","南房総市","匝瑳市","香取市","山武市","いすみ市","大網白里市","酒々井町","栄町","神崎町","多古町","東庄町","九十九里町","芝山町","横芝光町","一宮町","睦沢町","長生村","白子町","長柄町","長南町","大多喜町","御宿町","鋸南町","千葉県外"];
-const TOKEN_KEY = "chibaRamenSpell";
-let ME = null;
-const advToken = () => { try{ return localStorage.getItem(TOKEN_KEY) || ""; }catch(e){ return ""; } };
-const setToken = t => { try{ t ? localStorage.setItem(TOKEN_KEY, t) : localStorage.removeItem(TOKEN_KEY); }catch(e){} };
+// ----- ログイン（Supabase Auth：メールアドレス＋パスワード） -----
+const AUTH_KEY = "chibaRamenAuth";
+let ME = null;          // 冒険者プロフィール（ポイントなど）
+let SESS = null;        // ログイン情報 {access_token, refresh_token, expires_at, email}
+try{ SESS = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); }catch(e){ SESS = null; }
+const saveSess = s => { SESS = s; try{ s ? localStorage.setItem(AUTH_KEY, JSON.stringify(s)) : localStorage.removeItem(AUTH_KEY); }catch(e){} };
+const sessFrom = d => ({access_token:d.access_token, refresh_token:d.refresh_token,
+  expires_at: d.expires_at || Math.floor(Date.now()/1000) + (d.expires_in || 3600), email: d.user && d.user.email});
+function authErr(d, status){
+  const c = ((d && (d.error_code || d.code || d.error || d.msg || d.message)) || "") + "";
+  if(/already|exists|registered/i.test(c)) return "このメールアドレスはもう登録されています。「ログイン」からどうぞ。";
+  if(/invalid_credentials|invalid login|invalid_grant/i.test(c)) return "メールアドレスかパスワードが違います。";
+  if(/weak_password|password should/i.test(c)) return "パスワードは6文字以上にしてください。";
+  if(/email_not_confirmed|not confirmed/i.test(c)) return "メールアドレスの確認が済んでいません（管理人の設定待ちです）。";
+  if(/email_address_invalid|invalid.*email|validate email/i.test(c)) return "メールアドレスの形が正しくありません。";
+  if(status === 429 || /rate|limit/i.test(c)) return "混み合っています。しばらく待ってからもう一度お試しください。";
+  return "うまくいきませんでした。時間をおいてもう一度お試しください。";
+}
+async function authCall(path, body, method="POST", bearer=null){
+  const res = await fetch(`${SB_URL}/auth/v1/${path}`, {method,
+    headers:{apikey:SB_KEY, "Content-Type":"application/json", Authorization:"Bearer " + (bearer || SB_KEY)},
+    body: body ? JSON.stringify(body) : undefined});
+  const d = await res.json().catch(()=>null);
+  if(!res.ok) throw new Error(authErr(d, res.status));
+  return d;
+}
+async function accessToken(){
+  if(!SESS) return null;
+  if(SESS.expires_at*1000 > Date.now() + 60000) return SESS.access_token;
+  try{
+    const d = await authCall("token?grant_type=refresh_token", {refresh_token:SESS.refresh_token});
+    saveSess({...sessFrom(d), email: SESS.email});
+    return SESS.access_token;
+  }catch(e){ saveSess(null); ME = null; return null; }
+}
 async function rpc(fn, body){
-  const res = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {method:"POST", headers:{...SB_HEAD, "Content-Type":"application/json"}, body:JSON.stringify(body)});
+  const tok = await accessToken();
+  const res = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {method:"POST",
+    headers:{apikey:SB_KEY, Authorization:"Bearer " + (tok || SB_KEY), "Content-Type":"application/json"}, body:JSON.stringify(body)});
   const data = await res.json().catch(()=>null);
   if(!res.ok){
     const m = (data && data.message) || "";
     throw new Error(m.includes("NAME_TAKEN") ? "その名前はもう使われています。"
       : m.includes("NAME_LENGTH") ? "名前は1〜12文字で入れてください。"
-      : m.includes("BAD_TOKEN") ? "あいことばが違います。"
+      : m.includes("BAD_TOKEN") || m.includes("NOT_LOGGED_IN") ? "ログインが切れました。もう一度ログインしてください。"
       : "通信に失敗しました。時間をおいてもう一度お試しください。");
   }
   return data;
@@ -741,6 +774,11 @@ async function announcePoints(g){
 }
 
 const acct = document.getElementById("adv-account");
+const townOptions = sel => TOWNS.map(t=>`<option${t===sel?" selected":""}>${t}</option>`).join("");
+function setHints(){
+  document.querySelectorAll(".adv-hint").forEach(el=>{ el.textContent = ME ? `⚔️ ${ME.name}さんとして投稿すると、ポイントが貯まります。` : "⚔️ 冒険に登録していると、投稿でポイントが貯まります（地図の下の「千葉ラーメン冒険」から登録）。"; });
+}
+function formDone(f){ const b = f.querySelector("button[type=submit]"); if(b) b.disabled = false; }
 function renderAccount(){
   if(ME){
     acct.innerHTML = `
@@ -749,86 +787,149 @@ function renderAccount(){
         <span class="adv-pt">${ME.points}pt</span>
         <span class="muted small">千葉県 ${ME.rank}位 ／ ${esc(ME.town)} ${ME.town_rank}位 ／ 投稿 ${ME.posts}件・追加したお店 ${ME.shops}件</span>
       </div>
-      <div class="adv-btns">
-        <button type="button" id="show-spell">あいことばを見る</button>
-        <button type="button" id="logout">ログアウト</button>
-      </div>
-      <div id="spell-box"></div>`;
-    acct.querySelector("#show-spell").onclick = ()=>{
-      acct.querySelector("#spell-box").innerHTML = `<div class="spell">${esc(advToken())}</div><p class="muted small">別のスマホでログインするときに使います。人には教えないでください。</p>`;
+      <div class="adv-btns"><button type="button" id="logout">ログアウト</button></div>`;
+    acct.querySelector("#logout").onclick = async ()=>{
+      const t = SESS && SESS.access_token;
+      saveSess(null); ME = null; renderAccount(); renderQuests(); loadRanking();
+      if(t) authCall("logout", null, "POST", t).catch(()=>{});
     };
-    acct.querySelector("#logout").onclick = ()=>{
-      acct.querySelector("#spell-box").innerHTML = `<p class="small">あいことばをメモしましたか？ ないと、もう一度ログインできません。</p>
-        <div class="adv-btns"><button type="button" class="primary" id="logout-yes">ログアウトする</button><button type="button" id="logout-no">やめる</button></div>`;
-      acct.querySelector("#logout-yes").onclick = ()=>{ setToken(""); ME = null; renderAccount(); renderQuests(); loadRanking(); };
-      acct.querySelector("#logout-no").onclick = ()=>{ acct.querySelector("#spell-box").innerHTML = ""; };
-    };
+  }else if(SESS){
+    showProfileForm();
   }else{
     acct.innerHTML = `
       <div class="adv-btns">
-        <button type="button" class="primary" id="go-new">参加する（無料・メール不要）</button>
-        <button type="button" id="go-spell">ログイン</button>
+        <button type="button" class="primary" id="go-new">新規登録（無料）</button>
+        <button type="button" id="go-login">ログイン</button>
       </div>
       <div id="acct-form"></div>`;
     acct.querySelector("#go-new").onclick = showRegister;
-    acct.querySelector("#go-spell").onclick = showSpellInput;
+    acct.querySelector("#go-login").onclick = showLogin;
   }
-  document.querySelectorAll(".adv-hint").forEach(el=>{ el.textContent = ME ? `⚔️ ${ME.name}さんとして投稿すると、ポイントが貯まります。` : "⚔️ 冒険に登録していると、投稿でポイントが貯まります（地図の下の「千葉ラーメン冒険」から登録）。"; });
+  setHints();
 }
 function showRegister(){
   const box = acct.querySelector("#acct-form");
   box.innerHTML = `<form novalidate>
+      <label>メールアドレス<input name="email" type="email" required autocomplete="email" inputmode="email"></label>
+      <label>パスワード（6文字以上）<input name="password" type="password" minlength="6" required autocomplete="new-password"></label>
       <label>名前（1〜12文字・ランキングに載ります）<input name="name" maxlength="12" required autocomplete="nickname"></label>
-      <label>住んでいる街<select name="town">${TOWNS.map(t=>`<option${t==="浦安市"?" selected":""}>${t}</option>`).join("")}</select></label>
+      <label>住んでいる街<select name="town">${townOptions("浦安市")}</select></label>
       <div class="adv-btns"><button type="submit" class="primary">登録する</button></div>
-      <p class="adv-err" role="alert"></p></form>`;
-  const f = box.querySelector("form"); f.name.focus();
+      <p class="adv-err" role="alert"></p>
+      <p class="muted small">メールアドレスはログインとパスワードの再設定だけに使い、ほかの人には表示されません。</p></form>`;
+  const f = box.querySelector("form"); f.email.focus();
   f.onsubmit = async e=>{
     e.preventDefault();
-    const err = f.querySelector(".adv-err"), btn = f.querySelector("button");
-    const name = f.name.value.trim();
-    if(!name){ err.textContent = "名前を入れてください。"; return; }
-    btn.disabled = true; err.textContent = "";
+    const err = f.querySelector(".adv-err"), btn = f.querySelector("button[type=submit]");
+    const email = f.email.value.trim(), password = f.password.value, name = f.name.value.trim();
+    if(!email || !password || !name){ err.textContent = "すべての欄を入れてください。"; return; }
+    if(password.length < 6){ err.textContent = "パスワードは6文字以上にしてください。"; return; }
+    btn.disabled = true; err.textContent = "登録しています…";
     try{
-      const out = await rpc("register_player", {p_name:name, p_town:f.town.value});
-      setToken(out.token);
-      acct.querySelector(".adv-btns").hidden = true;
-      box.innerHTML = `<p>登録しました！ これがログイン用の<strong>あいことば</strong>です。</p>
-        <div class="spell">${esc(out.token)}</div>
-        <p class="muted small">スマホを変えたときや別のスマホでログインするときに必要です。メモするか、スクリーンショットを撮っておいてください。</p>
-        <div class="adv-btns"><button type="button" id="copy-spell">コピー</button><button type="button" class="primary" id="spell-ok">メモした</button></div>`;
-      box.querySelector("#copy-spell").onclick = async ev=>{ try{ await navigator.clipboard.writeText(out.token); ev.target.textContent = "コピーしました"; }catch(_){ ev.target.textContent = "コピーできませんでした"; } };
-      box.querySelector("#spell-ok").onclick = async ()=>{ await loadMe(); loadRanking(); };
-    }catch(x){ err.textContent = x.message; btn.disabled = false; }
+      const d = await authCall("signup", {email, password});
+      if(!d.access_token){ err.textContent = "登録はできましたが、すぐにはログインできない設定になっています（管理人の設定待ち）。"; return formDone(f); }
+      saveSess(sessFrom(d));
+      try{ await rpc("create_profile", {p_name:name, p_town:f.town.value}); }
+      catch(x){ await loadMe(); showProfileForm(x.message, name); return; }
+      await loadMe(); loadRanking();
+      say(`ようこそ、${esc(name)}さん！<small>ラーメンを食べて投稿すると、ポイントが貯まります</small>`);
+    }catch(x){ err.textContent = x.message; formDone(f); }
   };
 }
-function showSpellInput(){
+function showLogin(){
   const box = acct.querySelector("#acct-form");
   box.innerHTML = `<form novalidate>
-      <label>あいことば（ひらがな16文字）<input name="spell" maxlength="40" required autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-      <div class="adv-btns"><button type="submit" class="primary">ログイン</button></div>
+      <label>メールアドレス<input name="email" type="email" required autocomplete="email" inputmode="email"></label>
+      <label>パスワード<input name="password" type="password" required autocomplete="current-password"></label>
+      <div class="adv-btns"><button type="submit" class="primary">ログイン</button><button type="button" id="forgot">パスワードを忘れた</button></div>
       <p class="adv-err" role="alert"></p></form>`;
-  const f = box.querySelector("form"); f.spell.focus();
+  const f = box.querySelector("form"); f.email.focus();
   f.onsubmit = async e=>{
     e.preventDefault();
-    const err = f.querySelector(".adv-err"), btn = f.querySelector("button");
-    const spell = f.spell.value.replace(/[\s　]/g,"");
-    if(!spell){ err.textContent = "あいことばを入れてください。"; return; }
+    const err = f.querySelector(".adv-err"), btn = f.querySelector("button[type=submit]");
+    const email = f.email.value.trim(), password = f.password.value;
+    if(!email || !password){ err.textContent = "メールアドレスとパスワードを入れてください。"; return; }
+    btn.disabled = true; err.textContent = "ログインしています…";
+    try{
+      const d = await authCall("token?grant_type=password", {email, password});
+      saveSess(sessFrom(d));
+      await loadMe(); loadRanking();
+      if(ME) say(`おかえりなさい、${esc(ME.name)}さん`);
+    }catch(x){ err.textContent = x.message; formDone(f); }
+  };
+  box.querySelector("#forgot").onclick = async ()=>{
+    const err = f.querySelector(".adv-err"), email = f.email.value.trim();
+    if(!email){ err.textContent = "メールアドレスを入れてから押してください。"; f.email.focus(); return; }
+    err.textContent = "送っています…";
+    try{
+      const back = location.origin + location.pathname;
+      await authCall("recover?redirect_to=" + encodeURIComponent(back), {email});
+      err.textContent = "パスワード再設定のメールを送りました。メールのリンクを開いてください。";
+    }catch(x){ err.textContent = x.message; }
+  };
+}
+// ログインはしているが、冒険者の名前がまだ無いとき
+function showProfileForm(msg, name){
+  acct.innerHTML = `<form novalidate>
+      <p class="small">ログイン中${SESS && SESS.email ? `（${esc(SESS.email)}）` : ""}。名前と街を決めると参加できます。</p>
+      <label>名前（1〜12文字・ランキングに載ります）<input name="name" maxlength="12" required autocomplete="nickname" value="${esc(name || "")}"></label>
+      <label>住んでいる街<select name="town">${townOptions("浦安市")}</select></label>
+      <div class="adv-btns"><button type="submit" class="primary">参加する</button><button type="button" id="pf-logout">ログアウト</button></div>
+      <p class="adv-err" role="alert">${esc(msg || "")}</p></form>`;
+  const f = acct.querySelector("form");
+  acct.querySelector("#pf-logout").onclick = ()=>{ saveSess(null); ME = null; renderAccount(); };
+  f.onsubmit = async e=>{
+    e.preventDefault();
+    const err = f.querySelector(".adv-err"), btn = f.querySelector("button[type=submit]");
+    const nm = f.name.value.trim();
+    if(!nm){ err.textContent = "名前を入れてください。"; return; }
+    btn.disabled = true; err.textContent = "";
+    try{ await rpc("create_profile", {p_name:nm, p_town:f.town.value}); await loadMe(); loadRanking(); say(`ようこそ、${esc(nm)}さん！`); }
+    catch(x){ err.textContent = x.message; formDone(f); }
+  };
+}
+// パスワード再設定メールのリンクから戻ってきたとき
+function showNewPassword(){
+  acct.innerHTML = `<form novalidate>
+      <p class="small">新しいパスワードを決めてください。</p>
+      <label>新しいパスワード（6文字以上）<input name="password" type="password" minlength="6" required autocomplete="new-password"></label>
+      <div class="adv-btns"><button type="submit" class="primary">パスワードを変える</button></div>
+      <p class="adv-err" role="alert"></p></form>`;
+  document.getElementById("adventure").scrollIntoView({behavior:"smooth", block:"start"});
+  const f = acct.querySelector("form"); f.password.focus();
+  f.onsubmit = async e=>{
+    e.preventDefault();
+    const err = f.querySelector(".adv-err"), btn = f.querySelector("button[type=submit]");
+    if(f.password.value.length < 6){ err.textContent = "パスワードは6文字以上にしてください。"; return; }
     btn.disabled = true; err.textContent = "";
     try{
-      const me = await rpc("get_me", {p_token:spell});
-      if(!me){ err.textContent = "あいことばが違います。"; btn.disabled = false; return; }
-      setToken(spell); ME = me; renderAccount(); renderQuests(); loadRanking();
-      say(`おかえりなさい、${esc(me.name)}さん`);
-    }catch(x){ err.textContent = x.message; btn.disabled = false; }
+      await authCall("user", {password:f.password.value}, "PUT", await accessToken());
+      say("パスワードを変えました");
+      await loadMe(); loadRanking();
+    }catch(x){ err.textContent = x.message; formDone(f); }
   };
 }
 async function loadMe(){
-  const t = advToken();
-  if(!t){ ME = null; renderAccount(); renderQuests(); return; }
-  try{ ME = await rpc("get_me", {p_token:t}); }catch(e){ /* 通信できないときは前の表示のまま */ }
+  if(!SESS){ ME = null; renderAccount(); renderQuests(); return; }
+  try{ ME = await rpc("get_me", {p_token:null}); }catch(e){ /* 通信できないときは前の表示のまま */ }
+  if(!SESS) ME = null;
   renderAccount(); renderQuests();
 }
+// メールのリンク（パスワード再設定など）から戻ってきたときの処理
+let RECOVERY = false;
+(function readAuthHash(){
+  if(!location.hash || location.hash.length < 2) return;
+  const h = new URLSearchParams(location.hash.slice(1));
+  if(h.get("access_token")){
+    saveSess(sessFrom({access_token:h.get("access_token"), refresh_token:h.get("refresh_token"),
+      expires_at:+h.get("expires_at") || 0, expires_in:+h.get("expires_in") || 3600}));
+    RECOVERY = h.get("type") === "recovery";
+    history.replaceState(null, "", location.pathname + location.search);
+  }else if(h.get("error_description")){
+    history.replaceState(null, "", location.pathname + location.search);
+    setTimeout(()=> say(`リンクが使えませんでした<small>${esc(h.get("error_description"))}</small>`), 500);
+  }
+})();
 function renderQuests(){
   const v = new Set((ME && ME.visits) || []);
   document.getElementById("quest-list").innerHTML = QUESTS.map(q=>{
@@ -930,8 +1031,8 @@ addForm.addEventListener("submit", async e=>{
   btn.disabled = true; msg.textContent = "追加しています…";
   try{
     let s, earned = 0;
-    if(advToken()){
-      const out = await rpc("add_shop", {p_token:advToken(), p_name:name, p_address:address, p_lat:+lat.toFixed(6), p_lng:+lng.toFixed(6),
+    if(ME){
+      const out = await rpc("add_shop", {p_token:null, p_name:name, p_address:address, p_lat:+lat.toFixed(6), p_lng:+lng.toFixed(6),
         p_genre:genre||"", p_menu:menu||"", p_comment:comment||"", p_nickname:nickname||""});
       s = out.shop; earned = out.points;
     }else{
@@ -950,8 +1051,8 @@ addForm.addEventListener("submit", async e=>{
         const photo_path = "posts/" + crypto.randomUUID() + ".jpg";
         const up = await fetch(`${SB_URL}/storage/v1/object/post-photos/${photo_path}`, {method:"POST", headers:{...SB_HEAD, "Content-Type":"image/jpeg"}, body:blob});
         if(!up.ok) throw 0;
-        if(advToken()){
-          const g = await rpc("submit_post", {p_token:advToken(), p_shop_id:"u-"+s.id, p_nickname:nickname||null, p_comment: comment || "お店を追加しました", p_photo_path:photo_path});
+        if(ME){
+          const g = await rpc("submit_post", {p_token:null, p_shop_id:"u-"+s.id, p_nickname:nickname||null, p_comment: comment || "お店を追加しました", p_photo_path:photo_path});
           earned += g.points;
         }else{
           const pr = await fetch(`${SB_URL}/rest/v1/shop_posts`, {method:"POST",
@@ -962,7 +1063,7 @@ addForm.addEventListener("submit", async e=>{
       }catch(_){ note = "（写真は送れませんでした。お店のカードからもう一度投稿できます）"; }
     }
     const r = toUserShop(s); RAMEN.push(r); addMarker(r);
-    if(advToken()) announcePoints({points:earned, shopAdded:true});
+    if(ME) announcePoints({points:earned, shopAdded:true});
     f.reset(); if(addPin){ addMap.removeLayer(addPin); addPin = null; }
     geoMsg.textContent = "住所を入れて「住所から場所を探す」を押すか、地図をタップしてピンを立ててください。ピンは指で動かせます。";
     document.querySelectorAll(".filters button").forEach(x=>x.setAttribute("aria-pressed", String(x.dataset.f==="all")));
@@ -985,7 +1086,7 @@ document.querySelectorAll(".filters button").forEach(b=>{
 render("all");
 loadPosts();
 loadUserShops();
-loadMe().then(()=>loadRanking());
+loadMe().then(()=>{ loadRanking(); if(RECOVERY) showNewPassword(); });
 
 // 写真をタップすると画面いっぱいに拡大
 const lb = document.createElement("dialog");
